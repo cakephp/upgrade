@@ -6,6 +6,7 @@ namespace TestApp\Command;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
+use Cake\Event\EventInterface;
 
 class TestCommand extends Command
 {
@@ -14,6 +15,14 @@ class TestCommand extends Command
         $this->io->out('Hello World');
         $this->someMethod();
         return static::CODE_SUCCESS;
+    }
+
+    public function beforeExecute(EventInterface $event, Arguments $args, \Cake\Console\ConsoleIoInterface $io): void
+    {
+    }
+
+    public function afterExecute(EventInterface $event, Arguments $args, \Cake\Console\ConsoleIoInterface $io, ?int $result): void
+    {
     }
 
     protected function someMethod(): void

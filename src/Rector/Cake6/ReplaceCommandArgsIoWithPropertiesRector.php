@@ -92,6 +92,11 @@ CODE_SAMPLE,
             return null;
         }
 
+        // The command event hooks still receive $args and $io in 6.x
+        if ($this->isNames($node, ['beforeExecute', 'afterExecute'])) {
+            return null;
+        }
+
         // Find if params are $args and/or $io
         $argsParam = $this->findParam($node, 'args');
         $ioParam = $this->findParam($node, 'io');

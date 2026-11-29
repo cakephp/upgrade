@@ -17,6 +17,7 @@ use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
+use PHPStan\Type\VoidType;
 use Rector\Arguments\NodeAnalyzer\ArgumentAddingScope;
 use Rector\Arguments\Rector\ClassMethod\ArgumentAdderRector;
 use Rector\Arguments\ValueObject\ArgumentAdder;
@@ -69,6 +70,70 @@ return static function (RectorConfig $rectorConfig): void {
         new RenameProperty('Cake\ORM\Entity', '_accessible', 'patchable'),
         // View::$_helpers conflicts with View::$helpers (config array), so rename to $helperRegistry
         new RenameProperty('Cake\View\View', '_helpers', 'helperRegistry'),
+        // Entity::$_fields became $dynamicFields, not $fields
+        // @see https://github.com/cakephp/cakephp/pull/19381
+        new RenameProperty('Cake\ORM\Entity', '_fields', 'dynamicFields'),
+        new RenameProperty('Cake\Datasource\EntityTrait', '_fields', 'dynamicFields'),
+    ]);
+
+    // ===== Dependency injection: league/container is gone, use Cake\Container =====
+    // @see https://github.com/cakephp/cakephp/pull/19559
+    $containerClasses = [
+        'Argument\ArgumentInterface',
+        'Argument\ArgumentResolverInterface',
+        'Argument\ArgumentResolverTrait',
+        'Argument\DefaultValueArgument',
+        'Argument\DefaultValueInterface',
+        'Argument\Literal\ArrayArgument',
+        'Argument\Literal\BooleanArgument',
+        'Argument\Literal\CallableArgument',
+        'Argument\Literal\FloatArgument',
+        'Argument\Literal\IntegerArgument',
+        'Argument\Literal\ObjectArgument',
+        'Argument\Literal\StringArgument',
+        'Argument\LiteralArgument',
+        'Argument\LiteralArgumentInterface',
+        'Argument\ResolvableArgument',
+        'Argument\ResolvableArgumentInterface',
+        'Container',
+        'ContainerAwareInterface',
+        'ContainerAwareTrait',
+        'Definition\Definition',
+        'Definition\DefinitionAggregate',
+        'Definition\DefinitionAggregateInterface',
+        'Definition\DefinitionInterface',
+        'Exception\ContainerException',
+        'Exception\NotFoundException',
+        'Inflector\Inflector',
+        'Inflector\InflectorAggregate',
+        'Inflector\InflectorAggregateInterface',
+        'Inflector\InflectorInterface',
+        'ReflectionContainer',
+        'ServiceProvider\AbstractServiceProvider',
+        'ServiceProvider\BootableServiceProviderInterface',
+        'ServiceProvider\ServiceProviderAggregate',
+        'ServiceProvider\ServiceProviderAggregateInterface',
+        'ServiceProvider\ServiceProviderInterface',
+    ];
+    $containerRenames = [
+        'Cake\Core\Container' => 'Cake\Container\Container',
+        'Cake\Core\ContainerInterface' => 'Cake\Container\ContainerInterface',
+        'Cake\Core\ServiceProvider' => 'Cake\Container\ServiceProvider',
+        'Cake\Container\DefinitionContainerInterface' => 'Cake\Container\ContainerInterface',
+        'League\Container\DefinitionContainerInterface' => 'Cake\Container\ContainerInterface',
+    ];
+    foreach ($containerClasses as $containerClass) {
+        $containerRenames['League\\Container\\' . $containerClass] = 'Cake\\Container\\' . $containerClass;
+    }
+    $rectorConfig->ruleWithConfiguration(RenameClassRector::class, $containerRenames);
+
+    // Controller callbacks now declare a void return type
+    // @see https://github.com/cakephp/cakephp/pull/18660
+    $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
+        new AddReturnTypeDeclaration('Cake\Controller\Controller', 'beforeFilter', new VoidType()),
+        new AddReturnTypeDeclaration('Cake\Controller\Controller', 'beforeRender', new VoidType()),
+        new AddReturnTypeDeclaration('Cake\Controller\Controller', 'afterFilter', new VoidType()),
+        new AddReturnTypeDeclaration('Cake\Controller\Controller', 'beforeRedirect', new VoidType()),
     ]);
 
     $rectorConfig->ruleWithConfiguration(RenameStringRector::class, [
@@ -326,7 +391,7 @@ return static function (RectorConfig $rectorConfig): void {
             'Cake\Datasource\ModelAwareTrait' => ['_modelFactories', '_modelType'],
             'Cake\Datasource\ConnectionManager' => ['_dsnClassMap', '_registry', '_aliasMap'],
             'Cake\Datasource\EntityTrait' => [
-                '_fields', '_original', '_originalFields', '_hidden', '_virtual', '_dirty',
+                '_original', '_originalFields', '_hidden', '_virtual', '_dirty',
                 '_accessors', '_new', '_errors', '_invalid', '_registryAlias', '_hasBeenVisited',
             ],
         ],
@@ -648,6 +713,30 @@ return static function (RectorConfig $rectorConfig): void {
             'execute',
             1,
             new ObjectType('Cake\Console\ConsoleIoInterface'),
+        ),
+        new AddParamTypeDeclaration(
+            'Cake\\Command\\Command',
+            'beforeExecute',
+            2,
+            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
+        ),
+        new AddParamTypeDeclaration(
+            'Cake\\Console\\BaseCommand',
+            'beforeExecute',
+            2,
+            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
+        ),
+        new AddParamTypeDeclaration(
+            'Cake\\Command\\Command',
+            'afterExecute',
+            2,
+            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
+        ),
+        new AddParamTypeDeclaration(
+            'Cake\\Console\\BaseCommand',
+            'afterExecute',
+            2,
+            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
         ),
     ]);
 
@@ -1223,6 +1312,8 @@ return static function (RectorConfig $rectorConfig): void {
         new VoidMethod('Cake\Http\Session', 'close'),
         // Table::deleteOrFail() - returns void or throws PersistenceFailedException
         new VoidMethod('Cake\ORM\Table', 'deleteOrFail'),
+        // Table::deleteManyOrFail() - returns void or throws PersistenceFailedException
+        new VoidMethod('Cake\ORM\Table', 'deleteManyOrFail'),
         // FixtureInterface::insert() - returns void
         new VoidMethod('Cake\Datasource\FixtureInterface', 'insert'),
         new VoidMethod('Cake\TestSuite\Fixture\TestFixture', 'insert'),
