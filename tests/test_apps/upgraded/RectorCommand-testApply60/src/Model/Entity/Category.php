@@ -21,6 +21,10 @@ class Category extends Entity
         return true;
     }
 
+    public function hasDynamicField(string $field): bool {
+        return array_key_exists($field, $this->dynamicFields);
+    }
+
     public function setSource(string $name): static {
         return parent::setSource($name);
     }

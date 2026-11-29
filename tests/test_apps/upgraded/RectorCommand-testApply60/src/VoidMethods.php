@@ -5,6 +5,7 @@ namespace App;
 
 use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
+use Cake\ORM\Table;
 
 class VoidMethods
 {
@@ -17,5 +18,10 @@ class VoidMethods
         // Without assignment - should stay as is
         $request->allowMethod(['GET', 'POST']);
         Configure::load('other');
+    }
+
+    public function deleteMany(Table $table, array $entities): void
+    {
+        $table->deleteManyOrFail($entities);
     }
 }
