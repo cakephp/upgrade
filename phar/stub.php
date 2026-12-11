@@ -76,6 +76,12 @@ $cakeUpgradeRoot = (function (): string {
         }
     }
 
+    // Tell the application where the phar lives and which release it is,
+    // for self-update and the update check.
+    define('CAKE_UPGRADE_PHAR', realpath(__FILE__) ?: __FILE__);
+    define('CAKE_UPGRADE_VERSION', '@version@');
+    define('CAKE_UPGRADE_CACHE_DIR', rtrim($base, '/\\'));
+
     return $target;
 })();
 
