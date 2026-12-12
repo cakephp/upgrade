@@ -45,6 +45,26 @@ below. On first run the phar unpacks itself into
 `<system temp dir>/cakephp-upgrade/<build>`, because rector cannot run from
 inside a phar. Set `CAKE_UPGRADE_CACHE_DIR` to unpack it somewhere else.
 
+#### Updating the phar
+
+```bash
+php cakephp-upgrade.phar self-update            # update to the latest release
+php cakephp-upgrade.phar self-update --check    # only check for a newer release
+php cakephp-upgrade.phar self-update 6.0.1      # install a specific release
+php cakephp-upgrade.phar self-update --rollback # restore the previous phar
+```
+
+`self-update` verifies the download against the release's SHA-256 checksum and
+keeps the previous phar next to it as `cakephp-upgrade.phar.old`. When the phar
+lives in a directory you can't write to (e.g. `/usr/local/bin`), run it with
+`sudo`.
+
+The phar also checks for a newer release at most once a day and prints a notice
+when one is available. It never updates itself without being asked. Set
+`CAKE_UPGRADE_NO_UPDATE_CHECK=1` to turn the check off. It is also off when the
+`CI` environment variable is set. If you hit GitHub API rate limits, set
+`GITHUB_TOKEN`.
+
 ### From source
 
 First clone this repository or download a zipball:
