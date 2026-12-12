@@ -275,7 +275,14 @@ class RectorCommand extends BaseCommand
      */
     protected function buildCommand(Arguments $args, string $autoload, string $config, bool|string $path): string
     {
-        $cmdPath = ROOT . '/vendor/bin/rector process';
+        // Run rector's own bin script with the PHP binary running this tool,
+        // so it neither relies on `php` being on the PATH nor on the
+        // vendor/bin proxy being executable (e.g. when unpacked from the phar).
+        $cmdPath = sprintf(
+            '%s %s process',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(ROOT . '/vendor/rector/rector/bin/rector'),
+        );
 
         return sprintf(
             '%s %s %s %s --autoload-file=%s --config=%s %s --clear-cache',

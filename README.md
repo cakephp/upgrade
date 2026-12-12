@@ -4,9 +4,16 @@
 [![Minimum PHP Version](https://img.shields.io/badge/php-%3E%3D%208.2-8892BF.svg)](https://php.net/)
 [![License](https://poser.pugx.org/cakephp/upgrade/license.svg)](LICENSE)
 
-Upgrade tools for CakePHP meant to facilitate migrating between CakePHP 4.x
-versions, from CakePHP 4.x to CakePHP 5.x, and between CakePHP 5.x versions.
+Upgrade tools for CakePHP meant to facilitate migrating from CakePHP 3.x to 4.x,
+between CakePHP 4.x versions, from CakePHP 4.x to CakePHP 5.x, between CakePHP
+5.x versions and from CakePHP 5.x to CakePHP 6.x.
 This repository should be used as a standalone application and *not* as a plugin.
+
+> [!NOTE]
+> Always use the latest release, no matter which CakePHP version you are
+> upgrading from or to. It ships the rulesets for **every** supported CakePHP
+> version, not only those of the newest major version. You don't need an older
+> release of the upgrade tool to upgrade an older application.
 
 ## Table of Contents
 
@@ -20,6 +27,25 @@ This repository should be used as a standalone application and *not* as a plugin
 - [Development](#development)
 
 ## Installation
+
+### Phar (recommended)
+
+Download `cakephp-upgrade.phar` from the
+[latest release](https://github.com/cakephp/upgrade/releases/latest) and run it
+with PHP. It already bundles all dependencies and every ruleset, so the same
+phar handles any upgrade path, e.g. 4.x to 5.0 as well as 5.x to 6.0:
+
+```bash
+curl -LO https://github.com/cakephp/upgrade/releases/latest/download/cakephp-upgrade.phar
+php cakephp-upgrade.phar upgrade rector --rules cakephp54 /path/to/your/app/src
+```
+
+`php cakephp-upgrade.phar` takes the same commands as `bin/cake` in the examples
+below. On first run the phar unpacks itself into
+`<system temp dir>/cakephp-upgrade/<build>`, because rector cannot run from
+inside a phar. Set `CAKE_UPGRADE_CACHE_DIR` to unpack it somewhere else.
+
+### From source
 
 First clone this repository or download a zipball:
 
@@ -166,6 +192,13 @@ To install dev-dependencies use `composer setup`. Then you will be able to
 run `composer test` and `composer cs-check` etc.
 
 See also `Makefile` for more shortcut commands.
+
+### Building the phar
+
+`make phar` builds `dist/cakephp-upgrade.phar` from the current working tree,
+installing only the production dependencies in `build/phar-src`. Publishing a
+GitHub release runs the `Release` workflow, which builds the phar and attaches
+it, along with a SHA-256 checksum, to that release.
 
 ### CakePHP 6 condition predicates
 
