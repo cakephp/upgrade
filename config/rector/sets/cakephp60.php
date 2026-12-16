@@ -9,6 +9,7 @@ use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
+use Cake\Upgrade\Rector\Cake6\ValidatorWhenToEnumRector;
 use Cake\Upgrade\Rector\Cake6\VoidMethod;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
@@ -58,6 +59,11 @@ return static function (RectorConfig $rectorConfig): void {
     // TranslateTrait::translation() became a pure getter, use getOrCreateTranslation() for create-on-access
     // @see https://github.com/cakephp/cakephp/pull/19251
     $rectorConfig->rule(TranslationToGetOrCreateTranslationRector::class);
+
+    // Validation timing uses the When enum instead of 'create' / 'update' strings
+    // and the removed Validator::WHEN_CREATE / WHEN_UPDATE constants
+    // @see https://github.com/cakephp/cakephp/pull/19912
+    $rectorConfig->rule(ValidatorWhenToEnumRector::class);
 
     // Changes related to the accessible => patchable rename
     $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
