@@ -196,24 +196,18 @@ class FileRenameCommand extends BaseCommand
 
         $folders = ['Layout', 'Element', 'Cell', 'Email', 'Plugin', 'Flash'];
 
-        foreach ($folders as $folder) {
-            $dirIter = new RecursiveDirectoryIterator(
-                $path,
-                RecursiveDirectoryIterator::UNIX_PATHS,
-            );
-            $iterIter = new RecursiveIteratorIterator($dirIter);
-            $templateDirs = new RegexIterator(
-                $iterIter,
-                '#/' . $folder . '/\.$#',
-                RecursiveRegexIterator::SPLIT,
-            );
-
-            foreach ($templateDirs as $val) {
-                $this->renameWithCasing(
-                    $val[0] . '/' . $folder,
-                    $val[0] . '/' . strtolower($folder),
-                );
+        // Visit nested directories before renaming their parents (e.g. Element/Flash).
+        $directories = new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS);
+        $iterator = new RecursiveIteratorIterator($directories, RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($iterator as $entry) {
+            if (!$entry->isDir() || $entry->isLink() || !in_array($entry->getFilename(), $folders, true)) {
+                continue;
             }
+
+            $this->renameWithCasing(
+                $entry->getPathname(),
+                $entry->getPath() . DIRECTORY_SEPARATOR . strtolower($entry->getFilename()),
+            );
         }
     }
 
