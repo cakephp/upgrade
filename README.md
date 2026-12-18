@@ -44,7 +44,7 @@ Instead, always point it to the respective sub-directories, e.g. `src`, `tests` 
 
 The `bin/cake upgrade rector` command exits with `0` on success or `1` on
 failure. With `--dry-run`, it exits with `2` when Rector proposes changes and
-`0` when there are no changes. A dry run leaves the files untouched.
+`0` when there are no changes. Use `--no-diffs` to hide the diff output.
 
 ## Upgrading between CakePHP 4.x versions
 

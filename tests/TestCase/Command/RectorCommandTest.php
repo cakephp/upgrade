@@ -68,10 +68,10 @@ class RectorCommandTest extends TestCase
         $this->assertOutputContains('Rector found changes');
     }
 
-    public function testApplyNoDiff()
+    public function testApplyNoDiffs()
     {
         $this->setupTestApp('testApplyAppDir');
-        $this->exec('upgrade rector --rules cakephp40 --dry-run --no-diff ' . TEST_APP);
+        $this->exec('upgrade rector --rules cakephp40 --dry-run --no-diffs ' . TEST_APP);
 
         $this->assertExitCode(2);
         $this->assertOutputNotContains('begin diff');

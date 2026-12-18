@@ -96,7 +96,7 @@ class RectorCommand extends BaseCommand
             $cmdPath,
             $args->getOption('dry-run') ? '--dry-run' : '',
             $args->getOption('verbose') ? '--debug' : '',
-            $args->getOption('no-diff') ? '--no-diffs' : '',
+            $args->getOption('no-diffs') ? '--no-diffs' : '',
             escapeshellarg($autoload),
             escapeshellarg($config),
             escapeshellarg($path),
@@ -209,8 +209,8 @@ class RectorCommand extends BaseCommand
                 'help' => 'Enable to get a preview of what modifications will be applied.',
                 'boolean' => true,
             ])
-            ->addOption('no-diff', [
-                'help' => 'Disable rector diff output which can cause issues with large files.',
+            ->addOption('no-diffs', [
+                'help' => 'Hide Rector diffs for large changes.',
                 'boolean' => true,
             ]);
 
