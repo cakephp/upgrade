@@ -26,6 +26,9 @@ use Cake\Console\ConsoleOptionParser;
  */
 class RectorCommand extends BaseCommand
 {
+    /** Matches Rector's CHANGED_CODE status for a dry run with changes. */
+    public const CODE_CHANGES = 2;
+
     /**
      * Execute.
      *
@@ -57,13 +60,19 @@ class RectorCommand extends BaseCommand
             return static::CODE_ERROR;
         }
 
-        $result = $this->runRector($io, $args, $autoload);
-        if ($result === false) {
-            $io->error('Could not run rector. Ensure that `php` is on your PATH.');
+        $exitCode = $this->runRector($io, $args, $autoload);
+        $dryRun = $args->getOption('dry-run');
+        if ($dryRun && $exitCode === static::CODE_CHANGES) {
+            $io->out('Rector found changes');
+
+            return static::CODE_CHANGES;
+        }
+        if ($exitCode !== static::CODE_SUCCESS) {
+            $io->error('Rector failed');
 
             return static::CODE_ERROR;
         }
-        $io->success('Rector applied successfully');
+        $io->success($dryRun ? 'No changes required' : 'Rector applied successfully');
 
         return static::CODE_SUCCESS;
     }
@@ -74,9 +83,9 @@ class RectorCommand extends BaseCommand
      * @param \Cake\Console\ConsoleIo $io The io object to output with
      * @param \Cake\Console\Arguments $args The Arguments object
      * @param string $autoload The autoload file path.
-     * @return bool
+     * @return int
      */
-    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload): bool
+    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload): int
     {
         $config = ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php';
         $path = realpath((string)$args->getArgument('path'));
@@ -87,7 +96,7 @@ class RectorCommand extends BaseCommand
             $cmdPath,
             $args->getOption('dry-run') ? '--dry-run' : '',
             $args->getOption('verbose') ? '--debug' : '',
-            $args->getOption('no-diff') ? '--no-diff' : '',
+            $args->getOption('no-diff') ? '--no-diffs' : '',
             escapeshellarg($autoload),
             escapeshellarg($config),
             escapeshellarg($path),
@@ -107,7 +116,7 @@ class RectorCommand extends BaseCommand
         if (!is_resource($process)) {
             $io->error('Could not create rector process');
 
-            return false;
+            return static::CODE_ERROR;
         }
 
         while (true) {
@@ -126,9 +135,8 @@ class RectorCommand extends BaseCommand
 
         fclose($pipes[1]);
         fclose($pipes[2]);
-        proc_close($process);
 
-        return true;
+        return proc_close($process);
     }
 
     /**

@@ -62,20 +62,40 @@ class RectorCommandTest extends TestCase
         $this->setupTestApp(__FUNCTION__);
         $this->exec('upgrade rector --rules cakephp40 --dry-run ' . TEST_APP);
 
-        $this->assertExitSuccess();
+        $this->assertExitCode(2);
         $this->assertOutputContains('HelloCommand.php');
         $this->assertOutputContains('begin diff');
-        $this->assertOutputContains('Rector applied successfully');
+        $this->assertOutputContains('Rector found changes');
     }
 
     public function testApplyNoDiff()
     {
-        $this->setupTestApp(__FUNCTION__);
+        $this->setupTestApp('testApplyAppDir');
         $this->exec('upgrade rector --rules cakephp40 --dry-run --no-diff ' . TEST_APP);
 
-        $this->assertExitSuccess();
+        $this->assertExitCode(2);
         $this->assertOutputNotContains('begin diff');
-        $this->assertOutputContains('Rector applied successfully');
+        $this->assertOutputContains('Rector found changes');
+    }
+
+    public function testRectorFailure(): void
+    {
+        $this->setupTestApp('testApplyAppDir');
+        $this->exec('upgrade rector --rules missing-ruleset --dry-run ' . TEST_APP);
+
+        $this->assertExitError();
+        $this->assertOutputNotContains('Rector applied successfully');
+        $this->assertErrorContains('Rector failed');
+    }
+
+    public function testCleanDryRun(): void
+    {
+        $this->setupTestApp('testApplyAppDir');
+        file_put_contents(TEST_APP . 'Command/HelloCommand.php', '<?php');
+        $this->exec('upgrade rector --rules cakephp40 --dry-run ' . TEST_APP);
+
+        $this->assertExitSuccess();
+        $this->assertOutputContains('No changes required');
     }
 
     public function testApply40(): void
@@ -92,6 +112,8 @@ class RectorCommandTest extends TestCase
     {
         $this->setupTestApp(__FUNCTION__);
         $this->exec('upgrade rector --rules cakephp45 ' . TEST_APP);
+        $this->assertExitSuccess();
+        $this->assertOutputContains('Rector applied successfully');
         $this->assertTestAppUpgraded();
     }
 
