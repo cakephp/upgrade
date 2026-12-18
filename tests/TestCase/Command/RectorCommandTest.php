@@ -78,6 +78,13 @@ class RectorCommandTest extends TestCase
         $this->assertOutputContains('Rector applied successfully');
     }
 
+    public function testApply40(): void
+    {
+        $this->setupTestApp(__FUNCTION__);
+        $this->exec('upgrade rector --rules cakephp40 ' . TEST_APP);
+        $this->assertTestAppUpgraded();
+    }
+
     /**
      * @return void
      */

@@ -16,7 +16,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 final class AddPropertyTypeDeclarationRector extends AbstractRector implements ConfigurableRectorInterface
 {
     /**
-     * @var array<\Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration>
+     * @var array<\Cake\Upgrade\Rector\ValueObject\AddPropertyTypeDeclaration>
      */
     private array $propertyTypes = [];
 
@@ -49,17 +49,17 @@ final class AddPropertyTypeDeclarationRector extends AbstractRector implements C
     {
         $hasChanges = false;
         foreach ($this->propertyTypes as $propertyType) {
-            if (!$this->isObjectType($node, new ObjectType($propertyType->getClass()))) {
+            if (!$this->isObjectType($node, new ObjectType($propertyType->class))) {
                 continue;
             }
 
-            $property = $node->getProperty($propertyType->getPropertyName());
+            $property = $node->getProperty($propertyType->propertyName);
             if ($property === null || $property->type !== null || count($property->props) !== 1) {
                 continue;
             }
 
             $type = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode(
-                $propertyType->getType(),
+                $propertyType->type,
                 TypeKind::PROPERTY,
             );
             if ($type === null) {
@@ -74,7 +74,7 @@ final class AddPropertyTypeDeclarationRector extends AbstractRector implements C
     }
 
     /**
-     * @param array<\Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration> $configuration
+     * @param array<\Cake\Upgrade\Rector\ValueObject\AddPropertyTypeDeclaration> $configuration
      */
     public function configure(array $configuration): void
     {

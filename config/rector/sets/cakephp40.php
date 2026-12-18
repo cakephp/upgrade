@@ -20,12 +20,10 @@ use Rector\Renaming\Rector\ClassConstFetch\RenameClassConstFetchRector;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\Rector\PropertyFetch\RenamePropertyRector;
-use Rector\Renaming\Rector\StaticCall\RenameStaticMethodRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
 use Rector\Renaming\ValueObject\RenameClassAndConstFetch;
 use Rector\Renaming\ValueObject\RenameClassConstFetch;
 use Rector\Renaming\ValueObject\RenameProperty;
-use Rector\Renaming\ValueObject\RenameStaticMethod;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnTypeDeclarationRector;
 use Rector\TypeDeclaration\ValueObject\AddParamTypeDeclaration;
@@ -57,12 +55,9 @@ return static function (RectorConfig $rectorConfig): void {
         new MethodCallRename('Cake\Http\Cookie\Cookie', 'getStringValue', 'getScalarValue'),
         new MethodCallRename('Cake\Validation\Validator', 'containsNonAlphaNumeric', 'notAlphaNumeric'),
         new MethodCallRename('Cake\Validation\Validator', 'errors', 'validate'),
-    ]);
-
-    $rectorConfig->ruleWithConfiguration(RenameStaticMethodRector::class, [
-        new RenameStaticMethod('Router', 'pushRequest', 'Router', 'setRequest'),
-        new RenameStaticMethod('Router', 'setRequestInfo', 'Router', 'setRequest'),
-        new RenameStaticMethod('Router', 'setRequestContext', 'Router', 'setRequest'),
+        new MethodCallRename('Cake\Routing\Router', 'pushRequest', 'setRequest'),
+        new MethodCallRename('Cake\Routing\Router', 'setRequestInfo', 'setRequest'),
+        new MethodCallRename('Cake\Routing\Router', 'setRequestContext', 'setRequest'),
     ]);
 
     $rectorConfig->ruleWithConfiguration(
