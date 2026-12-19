@@ -6,15 +6,21 @@ namespace MyPlugin;
 use Cake\Command\Helper\TableHelper;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
+/**
+ * @phpstan-type Filter array{published: bool}
+ */
 class SomeTest
 {
     use LocatorAwareTrait;
 
     private TableHelper $Table;
 
-    public function testRenames(): void
+    /**
+     * @param Filter $filter
+     */
+    public function testRenames(array $filter): void
     {
         $table = $this->fetchTable('Articles');
-        $results = $table->find()->where(['published' => true])->disableHydration();
+        $results = $table->find()->where($filter)->disableHydration();
     }
 }

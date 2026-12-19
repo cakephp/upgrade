@@ -6,6 +6,7 @@ use Cake\Upgrade\Rector\Rector\MethodCall\RemoveMethodCallRector;
 use Cake\Upgrade\Rector\Rector\MethodCall\SetSerializeToViewBuilderRector;
 use Cake\Upgrade\Rector\Rector\MethodCall\TableRegistryLocatorRector;
 use Cake\Upgrade\Rector\Rector\Property\AddPropertyTypeDeclarationRector;
+use Cake\Upgrade\Rector\ValueObject\AddPropertyTypeDeclaration;
 use Cake\Upgrade\Rector\ValueObject\OptionsArrayToNamedParameters;
 use Cake\Upgrade\Rector\ValueObject\RemoveMethodCall;
 use Cake\Upgrade\Rector\ValueObject\SetSerializeToView;
@@ -19,7 +20,6 @@ use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
-use Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration;
 
 # @see https://book.cakephp.org/5/en/appendices/5-0-migration-guide.html
 return static function (RectorConfig $rectorConfig): void {
