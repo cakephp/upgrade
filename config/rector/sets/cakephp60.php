@@ -16,6 +16,7 @@ use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
 use Cake\Upgrade\Rector\Cake6\UseQuarterRangeRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
 use Cake\Upgrade\Rector\Cake6\VoidMethod;
+use Cake\Upgrade\Rector\Cake6\WidenTableConditionsRector;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\MixedType;
@@ -713,6 +714,8 @@ return static function (RectorConfig $rectorConfig): void {
             ]);
         }
     }
+
+    $rectorConfig->rule(WidenTableConditionsRector::class);
 
     // ===== Change parameter types to interfaces =====
 
