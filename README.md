@@ -88,6 +88,10 @@ that points to the application you want to upgrade.
 Note: Don't point the tool directly to your ROOT, as this will most likely cause memory fails.
 Instead, always point it to the respective sub-directories, e.g. `src`, `tests` and `config`.
 
+The `bin/cake upgrade rector` command exits with `0` on success or `1` on
+failure. With `--dry-run`, it exits with `2` when Rector proposes changes and
+`0` when there are no changes. Use `--no-diffs` to hide the diff output.
+
 ## Upgrading between CakePHP 4.x versions
 
 When upgrading between CakePHP 4.x versions the `rector` command can automate

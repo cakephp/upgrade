@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Cake\Upgrade\Rector\Cake5;
+namespace Cake\Upgrade\Rector\Cake5\AddPropertyTypeDeclaration;
 
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Property;
@@ -14,7 +14,6 @@ use Rector\Rector\AbstractRector;
 use Rector\RuleDoc\CodeSample\ConfiguredCodeSample;
 use Rector\RuleDoc\RuleDefinition;
 use Rector\StaticTypeMapper\StaticTypeMapper;
-use Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration;
 
 /**
  * Adds property types required by CakePHP to matching declarations.
@@ -22,7 +21,7 @@ use Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration;
 final class AddPropertyTypeDeclarationRector extends AbstractRector implements ConfigurableRectorInterface
 {
     /**
-     * @var array<\Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration>
+     * @var array<\Cake\Upgrade\Rector\Cake5\AddPropertyTypeDeclaration\AddPropertyTypeDeclaration>
      */
     private array $declarations = [];
 
@@ -74,15 +73,15 @@ final class AddPropertyTypeDeclarationRector extends AbstractRector implements C
         }
 
         foreach ($this->declarations as $declaration) {
-            if (!$class->is($declaration->getClass()) && !$class->hasTraitUse($declaration->getClass())) {
+            if (!$class->is($declaration->class) && !$class->hasTraitUse($declaration->class)) {
                 continue;
             }
-            if (!$this->isName($node, $declaration->getPropertyName())) {
+            if (!$this->isName($node, $declaration->propertyName)) {
                 continue;
             }
 
             $node->type = $this->staticTypeMapper->mapPHPStanTypeToPhpParserNode(
-                $declaration->getType(),
+                $declaration->type,
                 TypeKind::PROPERTY,
             );
 
@@ -95,7 +94,7 @@ final class AddPropertyTypeDeclarationRector extends AbstractRector implements C
     /**
      * Sets the property types to add for matching classes.
      *
-     * @param array<\Rector\TypeDeclaration\ValueObject\AddPropertyTypeDeclaration> $configuration
+     * @param array<\Cake\Upgrade\Rector\Cake5\AddPropertyTypeDeclaration\AddPropertyTypeDeclaration> $configuration
      */
     public function configure(array $configuration): void
     {

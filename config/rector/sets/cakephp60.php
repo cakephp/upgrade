@@ -6,6 +6,7 @@ use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
+use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
@@ -25,7 +26,6 @@ use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\Rector\PropertyFetch\RenamePropertyRector;
-use Rector\Renaming\Rector\String_\RenameStringRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
 use Rector\Renaming\ValueObject\RenameProperty;
 use Rector\StaticTypeMapper\ValueObject\Type\SimpleStaticType;
@@ -136,9 +136,7 @@ return static function (RectorConfig $rectorConfig): void {
         new AddReturnTypeDeclaration('Cake\Controller\Controller', 'beforeRedirect', new VoidType()),
     ]);
 
-    $rectorConfig->ruleWithConfiguration(RenameStringRector::class, [
-        'accessibleFields' => 'patchableFields',
-    ]);
+    $rectorConfig->rule(RenameAccessibleFieldsRector::class);
 
     // Move enums to Enum namespace without suffix
     // @see https://github.com/cakephp/cakephp/pull/19330

@@ -31,7 +31,8 @@ use Symfony\Component\Process\Process;
  */
 class RectorCommand extends BaseCommand
 {
-    protected const CODE_CHANGES = 2;
+    /** Matches Rector’s CHANGED_CODE status for a dry run with changes. */
+    public const CODE_CHANGES = 2;
 
     /**
      * Execute.
@@ -64,18 +65,19 @@ class RectorCommand extends BaseCommand
             return static::CODE_ERROR;
         }
 
-        $result = $this->runRector($io, $args, $autoload);
-        if ($result === false) {
-            $io->error('Something went wrong while running rector. Ensure that `php` is on your PATH.');
+        $exitCode = $this->runRector($io, $args, $autoload);
+        $dryRun = $args->getOption('dry-run');
+        if ($dryRun && $exitCode === static::CODE_CHANGES) {
+            $io->out('Rector found changes');
+
+            return static::CODE_CHANGES;
+        }
+        if ($exitCode !== static::CODE_SUCCESS) {
+            $io->error('Rector failed');
 
             return static::CODE_ERROR;
         }
-
-        $success = '🎉 Upgrade complete! 🎉';
-        if ($args->getOption('dry-run')) {
-            $success .= ' [DRY-RUN]';
-        }
-        $io->success($success);
+        $io->success($dryRun ? 'No changes required' : 'Rector applied successfully');
 
         return static::CODE_SUCCESS;
     }
@@ -86,27 +88,17 @@ class RectorCommand extends BaseCommand
      * @param \Cake\Console\ConsoleIo $io The io object to output with
      * @param \Cake\Console\Arguments $args The Arguments object
      * @param string $autoload The autoload file path.
-     * @return bool
+     * @return int
      */
-    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload): bool
+    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload): int
     {
         $io->info('Starting rector at ' . date('Y-m-d H:i:s'));
 
         if ($args->getOption('per-file')) {
-            $result = $this->processPerFile($io, $args, $autoload);
-        } else {
-            $result = $this->processDirectory($io, $args, $autoload);
+            return $this->processPerFile($io, $args, $autoload);
         }
 
-        if (!$result) {
-            $io->error('Something went wrong while running rector.');
-
-            return false;
-        }
-
-        $io->info('Rector completed successfully at ' . date('Y-m-d H:i:s'));
-
-        return true;
+        return $this->processDirectory($io, $args, $autoload);
     }
 
     /**
@@ -140,7 +132,7 @@ class RectorCommand extends BaseCommand
         return null;
     }
 
-    protected function processDirectory(ConsoleIo $io, Arguments $args, string $autoload): bool
+    protected function processDirectory(ConsoleIo $io, Arguments $args, string $autoload): int
     {
         $config = ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php';
         $path = realpath((string)$args->getArgument('path'));
@@ -161,10 +153,10 @@ class RectorCommand extends BaseCommand
             }
         }
 
-        return $process->getExitCode() !== static::CODE_ERROR;
+        return $process->getExitCode() ?? static::CODE_ERROR;
     }
 
-    protected function processPerFile(ConsoleIo $io, Arguments $args, string $autoload): bool
+    protected function processPerFile(ConsoleIo $io, Arguments $args, string $autoload): int
     {
         $config = ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php';
         $path = realpath((string)$args->getArgument('path'));
@@ -178,7 +170,7 @@ class RectorCommand extends BaseCommand
             $phpFiles = new RegexIterator($files, '/\.php|\.ctp$/');
         }
 
-        $result = true;
+        $result = static::CODE_SUCCESS;
         $totalFiles = $changedFiles = 0;
 
         /** @var \SplFileInfo $file */
@@ -201,10 +193,14 @@ class RectorCommand extends BaseCommand
                 }
             }
 
-            if ($process->getExitCode() === static::CODE_ERROR) {
-                $result = false;
-            } elseif ($process->getExitCode() === static::CODE_CHANGES) {
+            $exitCode = $process->getExitCode();
+            if ($exitCode === static::CODE_CHANGES && $args->getOption('dry-run')) {
                 $changedFiles++;
+                if ($result === static::CODE_SUCCESS) {
+                    $result = static::CODE_CHANGES;
+                }
+            } elseif ($exitCode !== static::CODE_SUCCESS) {
+                $result = static::CODE_ERROR;
             }
             $totalFiles++;
         }
@@ -258,8 +254,8 @@ class RectorCommand extends BaseCommand
                 'boolean' => true,
                 'short' => 'd',
             ])
-            ->addOption('no-diff', [
-                'help' => 'Disable rector diff output which can cause issues with large files.',
+            ->addOption('no-diffs', [
+                'help' => 'Hide Rector diffs for large changes.',
                 'boolean' => true,
             ]);
 
@@ -288,8 +284,8 @@ class RectorCommand extends BaseCommand
             '%s %s %s %s --autoload-file=%s --config=%s %s --clear-cache',
             $cmdPath,
             $args->getOption('dry-run') ? '--dry-run' : '',
-            $args->getOption('verbose') ? '-vvvv' : '',
-            $args->getOption('no-diff') ? '--no-diffs' : '',
+            $args->getOption('verbose') ? '--debug' : '',
+            $args->getOption('no-diffs') ? '--no-diffs' : '',
             escapeshellarg($autoload),
             escapeshellarg($config),
             escapeshellarg($path),
