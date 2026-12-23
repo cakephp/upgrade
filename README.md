@@ -153,6 +153,20 @@ There are rules included for:
 - cakephp53
 - cakephp54
 
+## Keeping behavior methods available on tables in CakePHP 6
+
+CakePHP 6 requires you to opt in to calling behavior methods through a table.
+If your application relies on those calls, preview this optional migration.
+
+```bash
+bin/cake upgrade rector --rules cakephp60-behaviors --dry-run /path/to/your/app/src
+```
+
+The rule sets `implementedMethods` to `true` on simple `addBehavior()` calls.
+This exposes all eligible public behavior methods. Review the diff and prefer
+an explicit list when you only need a few methods. Existing method maps and
+dynamic options are left alone. Remove `--dry-run` to apply the changes.
+
 ## Additional Rulesets
 
 The upgrade tool also includes rulesets for related tools and libraries:

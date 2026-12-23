@@ -161,6 +161,14 @@ class RectorCommandTest extends TestCase
         $this->assertTestAppUpgraded();
     }
 
+    public function testApply60Behaviors(): void
+    {
+        $this->setupTestApp(__FUNCTION__);
+        $this->exec('upgrade rector --rules cakephp60-behaviors ' . TEST_APP);
+        $this->assertExitSuccess();
+        $this->assertTestAppUpgraded();
+    }
+
     public function testApply60()
     {
         $this->setupTestApp(__FUNCTION__);
