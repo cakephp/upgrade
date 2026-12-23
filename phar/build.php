@@ -63,12 +63,17 @@ foreach ($files as $relative => $path) {
     hash_update($hash, $relative . "\0");
     hash_update_file($hash, $path);
 }
-$buildId = preg_replace('/[^A-Za-z0-9._-]/', '_', $version) . '-' . substr(hash_final($hash), 0, 12);
+$version = (string)preg_replace('/[^A-Za-z0-9._-]/', '_', $version);
+$buildId = $version . '-' . substr(hash_final($hash), 0, 12);
 
 $phar = new Phar($output, 0, 'cakephp-upgrade.phar');
 $phar->startBuffering();
 $phar->buildFromIterator(new ArrayIterator($files));
-$phar->setStub(str_replace('@build_id@', $buildId, (string)file_get_contents(__DIR__ . '/stub.php')));
+$phar->setStub(str_replace(
+    ['@build_id@', '@version@'],
+    [$buildId, $version],
+    (string)file_get_contents(__DIR__ . '/stub.php'),
+));
 if (Phar::canCompress(Phar::GZ)) {
     $phar->compressFiles(Phar::GZ);
 }
