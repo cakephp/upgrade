@@ -10,10 +10,15 @@ use Cake\Event\EventInterface;
 
 class TestCommand extends Command
 {
+    public function run(array $argv, ?\Cake\Console\ConsoleIoInterface $io = null): ?int
+    {
+        return parent::run($argv, $io);
+    }
+
     public function execute()
     {
         $this->io->out('Hello World');
-        $this->someMethod();
+        $this->someMethod($this->args, $this->io);
         return static::CODE_SUCCESS;
     }
 
@@ -25,9 +30,9 @@ class TestCommand extends Command
     {
     }
 
-    protected function someMethod(): void
+    protected function someMethod(Arguments $args, ConsoleIo $io): void
     {
-        $someArg = $this->args->getArgument('some');
-        $this->io->warning('Warning');
+        $someArg = $args->getArgument('some');
+        $io->warning('Warning');
     }
 }

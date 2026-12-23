@@ -61,9 +61,9 @@ return static function (RectorConfig $rectorConfig): void {
 
     // Changes related to the accessible => patchable rename
     $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
-        new MethodCallRename('Cake\ORM\Entity', 'setAccess', 'setPatchable'),
-        new MethodCallRename('Cake\ORM\Entity', 'getAccessible', 'getPatchable'),
-        new MethodCallRename('Cake\ORM\Entity', 'isAccessible', 'isPatchable'),
+        new MethodCallRename('Cake\Datasource\EntityInterface', 'setAccess', 'setPatchable'),
+        new MethodCallRename('Cake\Datasource\EntityInterface', 'getAccessible', 'getPatchable'),
+        new MethodCallRename('Cake\Datasource\EntityInterface', 'isAccessible', 'isPatchable'),
     ]);
 
     $rectorConfig->ruleWithConfiguration(RenamePropertyRector::class, [
@@ -680,6 +680,8 @@ return static function (RectorConfig $rectorConfig): void {
             'setTable', 'setAlias', 'setRegistryAlias', 'setConnection', 'setSchema',
             'setPrimaryKey', 'setDisplayField', 'setEntityClass', 'addBehavior',
             'addBehaviors', 'removeBehavior', 'addAssociations',
+        ],
+        'Cake\View\View' => [
             'setRequest', 'setResponse', 'setTemplatePath',
             'enableAutoLayout', 'disableAutoLayout', 'setTheme', 'setTemplate',
             'set', 'start', 'append', 'assign', 'reset', 'end', 'extend',
@@ -698,43 +700,19 @@ return static function (RectorConfig $rectorConfig): void {
 
     // ===== Change parameter types to interfaces =====
 
-    // For cakephp/cakephp#18963 - Change ConsoleIo to ConsoleIoInterface in execute()
+    // Command event hooks still receive arguments and IO.
     $rectorConfig->ruleWithConfiguration(AddParamTypeDeclarationRector::class, [
         new AddParamTypeDeclaration(
-            'Cake\Command\Command',
-            'execute',
-            1,
+            'Cake\Console\BaseCommand',
+            'beforeExecute',
+            2,
             new ObjectType('Cake\Console\ConsoleIoInterface'),
         ),
         new AddParamTypeDeclaration(
             'Cake\Console\BaseCommand',
-            'execute',
-            1,
+            'afterExecute',
+            2,
             new ObjectType('Cake\Console\ConsoleIoInterface'),
-        ),
-        new AddParamTypeDeclaration(
-            'Cake\\Command\\Command',
-            'beforeExecute',
-            2,
-            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
-        ),
-        new AddParamTypeDeclaration(
-            'Cake\\Console\\BaseCommand',
-            'beforeExecute',
-            2,
-            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
-        ),
-        new AddParamTypeDeclaration(
-            'Cake\\Command\\Command',
-            'afterExecute',
-            2,
-            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
-        ),
-        new AddParamTypeDeclaration(
-            'Cake\\Console\\BaseCommand',
-            'afterExecute',
-            2,
-            new ObjectType('Cake\\Console\\ConsoleIoInterface'),
         ),
     ]);
 

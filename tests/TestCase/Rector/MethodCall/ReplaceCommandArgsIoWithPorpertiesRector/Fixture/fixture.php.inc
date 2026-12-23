@@ -36,14 +36,14 @@ class TestCommand extends Command
     public function execute()
     {
         $this->io->out('Hello World');
-        $this->someMethod();
+        $this->someMethod($this->args, $this->io);
         return static::CODE_SUCCESS;
     }
 
-    protected function someMethod(): void
+    protected function someMethod(Arguments $args, ConsoleIo $io): void
     {
-        $someArg = $this->args->getArgument('some');
-        $this->io->warning('Warning');
+        $someArg = $args->getArgument('some');
+        $io->warning('Warning');
     }
 }
 ?>

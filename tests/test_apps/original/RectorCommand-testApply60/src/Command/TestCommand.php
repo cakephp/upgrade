@@ -10,6 +10,11 @@ use Cake\Event\EventInterface;
 
 class TestCommand extends Command
 {
+    public function run(array $argv, ConsoleIo $io): ?int
+    {
+        return parent::run($argv, $io);
+    }
+
     public function execute(Arguments $args, ConsoleIo $io)
     {
         $io->out('Hello World');
