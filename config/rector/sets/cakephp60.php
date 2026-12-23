@@ -5,6 +5,7 @@ use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
+use Cake\Upgrade\Rector\Cake6\ExceptionHeaderRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
@@ -221,6 +222,8 @@ return static function (RectorConfig $rectorConfig): void {
             new UnionType([new StringType(), new ObjectType('Psr\Http\Message\StreamInterface')]),
         ),
     ]);
+
+    $rectorConfig->rule(ExceptionHeaderRector::class);
 
     // ResponseEmitter::emit() got a new optional $bodyIsRange parameter, add it to overriding methods
     $rectorConfig->ruleWithConfiguration(ArgumentAdderRector::class, [
