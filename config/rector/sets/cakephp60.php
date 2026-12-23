@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
+use Cake\Upgrade\Rector\Cake6\ConsoleArgumentRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
@@ -1270,6 +1271,8 @@ return static function (RectorConfig $rectorConfig): void {
             }
         }
     }
+
+    $rectorConfig->rule(ConsoleArgumentRector::class);
 
     // Rename validChoice() to validateChoice() for console input classes
     // @see https://github.com/cakephp/cakephp/pull/19220
