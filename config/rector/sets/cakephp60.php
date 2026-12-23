@@ -170,6 +170,10 @@ return static function (RectorConfig $rectorConfig): void {
         'Laminas\Diactoros\MessageTrait' => 'Cake\Http\MessageTrait',
     ]);
 
+    $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
+        new MethodCallRename('Cake\Http\Client\Response', 'cookies', 'getCookies'),
+    ]);
+
     // PSR-17 factories, the HTTP client and messages now declare narrower return types.
     // Overriding methods need compatible return types.
     $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
