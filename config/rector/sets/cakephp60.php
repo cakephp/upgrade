@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
+use Cake\Upgrade\Rector\Cake6\BindAssociationSourceRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
@@ -62,6 +63,8 @@ return static function (RectorConfig $rectorConfig): void {
 
     // @see https://github.com/cakephp/cakephp/pull/19912
     $rectorConfig->rule(ValidationTimingToWhenRector::class);
+
+    $rectorConfig->rule(BindAssociationSourceRector::class);
 
     // Changes related to the accessible => patchable rename
     $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
