@@ -11,6 +11,7 @@ use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
+use Cake\Upgrade\Rector\Cake6\UseQuarterRangeRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
 use Cake\Upgrade\Rector\Cake6\VoidMethod;
 use PHPStan\Type\ArrayType;
@@ -142,6 +143,8 @@ return static function (RectorConfig $rectorConfig): void {
     ]);
 
     $rectorConfig->rule(RenameAccessibleFieldsRector::class);
+
+    $rectorConfig->rule(UseQuarterRangeRector::class);
 
     // Move enums to Enum namespace without suffix
     // @see https://github.com/cakephp/cakephp/pull/19330
