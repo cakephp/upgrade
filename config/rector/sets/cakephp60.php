@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use Cake\Upgrade\Rector\Cake6\AddInheritedConstantTypeRector;
 use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
 use Cake\Upgrade\Rector\Cake6\BindAssociationSourceRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
@@ -147,6 +148,8 @@ return static function (RectorConfig $rectorConfig): void {
         $containerRenames['League\\Container\\' . $containerClass] = 'Cake\\Container\\' . $containerClass;
     }
     $rectorConfig->ruleWithConfiguration(RenameClassRector::class, $containerRenames);
+
+    $rectorConfig->rule(AddInheritedConstantTypeRector::class);
 
     // Controller callbacks now declare a void return type
     // @see https://github.com/cakephp/cakephp/pull/18660
