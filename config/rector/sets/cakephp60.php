@@ -6,6 +6,7 @@ use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
+use Cake\Upgrade\Rector\Cake6\RemoveLegacyEscapeTitleRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
@@ -1305,6 +1306,8 @@ return static function (RectorConfig $rectorConfig): void {
         // ConsoleInputOption::validateChoice() - returns void or throws ConsoleException
         new VoidMethod('Cake\Console\ConsoleInputOption', 'validateChoice'),
     ]);
+
+    $rectorConfig->rule(RemoveLegacyEscapeTitleRector::class);
 
     // BreadcrumbsHelper 'title' key/parameter renamed to 'content'
     // @see https://github.com/cakephp/cakephp/pull/18334
