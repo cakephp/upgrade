@@ -6,9 +6,9 @@ namespace Cake\Upgrade\Rector\Cake6;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Type\ObjectType;
 use Rector\Rector\AbstractRector;
@@ -86,89 +86,47 @@ CODE_SAMPLE,
         }
 
         $methodName = $this->getName($node->name);
-        $argCount = count($node->args);
-
-        // For resources method
-        // Old signature: resources(string $name, array $options = [], ?callable $callback = null)
-        // New signature: resources(string $name, ?Closure $callback = null, array $options = [])
-        if ($methodName === 'resources') {
-            // resources('Articles', ['only' => 'index']) -> resources('Articles', null, ['only' => 'index'])
-            if ($argCount === 2) {
-                $secondArg = $node->args[1];
-                // Check if second arg is an array (options)
-                if ($secondArg->value instanceof Array_) {
-                    // Insert null as second argument, move array to third
-                    $node->args = [
-                        $node->args[0],
-                        new Arg(new ConstFetch(new Name('null'))),
-                        $secondArg,
-                    ];
-
-                    return $node;
-                }
-            }
-
-            // resources('Articles', ['only' => 'index'], fn) -> resources('Articles', fn, ['only' => 'index'])
-            if ($argCount === 3) {
-                $secondArg = $node->args[1];
-                $thirdArg = $node->args[2];
-
-                // Check if third arg is closure and second is array
-                if ($thirdArg->value instanceof Closure && $secondArg->value instanceof Array_) {
-                    // Check if second argument is an empty array - if so, just remove it
-                    $isEmptyArray = count($secondArg->value->items) === 0;
-
-                    if ($isEmptyArray) {
-                        $node->args = [
-                            $node->args[0],
-                            $thirdArg,
-                        ];
-                    } else {
-                        // Swap: callback becomes second, options becomes third
-                        $node->args[1] = $thirdArg;
-                        $node->args[2] = $secondArg;
-                    }
-
-                    return $node;
-                }
-            }
-
+        if ($node->isFirstClassCallable()) {
             return null;
         }
 
-        // For scope/prefix/plugin methods
-        // Old signature: method(string $path, array|callable $params, ?callable $callback = null)
-        // New signature: method(string $path, Closure $callback, array $params = [])
+        $named = false;
+        foreach ($node->getArgs() as $arg) {
+            if ($arg->unpack) {
+                return null;
+            }
+            if ($arg->name === null) {
+                continue;
+            }
+            if ($methodName === 'plugin' && $arg->name->name === 'options') {
+                $arg->name = new Identifier('params');
 
-        // Only process if there are exactly 3 arguments
-        if ($argCount !== 3) {
+                return $node;
+            }
+            $named = true;
+        }
+
+        // Named arguments already bind by name regardless of order.
+        $args = $node->getArgs();
+        if ($named || !isset($args[1]) || !$this->getType($args[1]->value)->isArray()->yes()) {
             return null;
         }
 
-        $secondArg = $node->args[1];
-        $thirdArg = $node->args[2];
-
-        // Check if the third argument is a closure/callable
-        // and second argument is array (the old signature)
-        if ($thirdArg->value instanceof Closure) {
-            // Check if second argument is an empty array - if so, just remove it
-            $isEmptyArray = $secondArg->value instanceof Array_ && count($secondArg->value->items) === 0;
-
-            if ($isEmptyArray) {
-                // Just use callback as second arg, drop the empty array
-                $node->args = [
-                    $node->args[0],
-                    $thirdArg,
-                ];
-            } else {
-                // Swap: callback becomes second, params becomes third
-                $node->args[1] = $thirdArg;
-                $node->args[2] = $secondArg;
-            }
+        if ($methodName === 'resources' && count($args) === 2) {
+            array_splice($node->args, 1, 0, [new Arg(new ConstFetch(new Name('null')))]);
 
             return $node;
         }
 
-        return null;
+        if (count($args) !== 3 || !$this->isObjectType($args[2]->value, new ObjectType('Closure'))) {
+            return null;
+        }
+
+        $node->args = [$args[0], $args[2]];
+        if (!$args[1]->value instanceof Array_ || $args[1]->value->items !== []) {
+            $node->args[] = $args[1];
+        }
+
+        return $node;
     }
 }

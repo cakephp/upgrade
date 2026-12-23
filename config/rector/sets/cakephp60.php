@@ -1,18 +1,30 @@
 <?php
 declare(strict_types=1);
 
+use Cake\Upgrade\Rector\Cake6\AddInheritedConstantTypeRector;
 use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
+use Cake\Upgrade\Rector\Cake6\BindAssociationSourceRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
+use Cake\Upgrade\Rector\Cake6\ChangeContainerReturnTypeRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
+use Cake\Upgrade\Rector\Cake6\ConsoleArgumentRector;
 use Cake\Upgrade\Rector\Cake6\DsnClassMapRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
+use Cake\Upgrade\Rector\Cake6\ExceptionHeaderRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
+use Cake\Upgrade\Rector\Cake6\RemoveLegacyEscapeTitleRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
+use Cake\Upgrade\Rector\Cake6\RenameHelperTemplatesRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
+use Cake\Upgrade\Rector\Cake6\RestoreTextInsertDelimitersRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
+use Cake\Upgrade\Rector\Cake6\RouteTargetRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
+use Cake\Upgrade\Rector\Cake6\UseQuarterRangeRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
+use Cake\Upgrade\Rector\Cake6\ViewTableCellsRector;
 use Cake\Upgrade\Rector\Cake6\VoidMethod;
+use Cake\Upgrade\Rector\Cake6\WidenTableConditionsRector;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\MixedType;
@@ -54,6 +66,8 @@ return static function (RectorConfig $rectorConfig): void {
 
     $rectorConfig->rule(ReplaceCommandArgsIoWithPropertiesRector::class);
 
+    $rectorConfig->rule(RouteTargetRector::class);
+
     // RouteBuilder argument reordering
     $rectorConfig->rule(RouteBuilderToCallbackFirstRector::class);
 
@@ -63,6 +77,8 @@ return static function (RectorConfig $rectorConfig): void {
 
     // @see https://github.com/cakephp/cakephp/pull/19912
     $rectorConfig->rule(ValidationTimingToWhenRector::class);
+
+    $rectorConfig->rule(BindAssociationSourceRector::class);
 
     // Changes related to the accessible => patchable rename
     $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
@@ -80,6 +96,8 @@ return static function (RectorConfig $rectorConfig): void {
         new RenameProperty('Cake\ORM\Entity', '_fields', 'dynamicFields'),
         new RenameProperty('Cake\Datasource\EntityTrait', '_fields', 'dynamicFields'),
     ]);
+
+    $rectorConfig->rule(ChangeContainerReturnTypeRector::class);
 
     // ===== Dependency injection: league/container is gone, use Cake\Container =====
     // @see https://github.com/cakephp/cakephp/pull/19559
@@ -132,6 +150,8 @@ return static function (RectorConfig $rectorConfig): void {
     }
     $rectorConfig->ruleWithConfiguration(RenameClassRector::class, $containerRenames);
 
+    $rectorConfig->rule(AddInheritedConstantTypeRector::class);
+
     // Controller callbacks now declare a void return type
     // @see https://github.com/cakephp/cakephp/pull/18660
     $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
@@ -142,6 +162,8 @@ return static function (RectorConfig $rectorConfig): void {
     ]);
 
     $rectorConfig->rule(RenameAccessibleFieldsRector::class);
+
+    $rectorConfig->rule(UseQuarterRangeRector::class);
 
     // Move enums to Enum namespace without suffix
     // @see https://github.com/cakephp/cakephp/pull/19330
@@ -169,6 +191,10 @@ return static function (RectorConfig $rectorConfig): void {
         'Laminas\Diactoros\UploadedFile' => 'Cake\Http\UploadedFile',
         'Laminas\Diactoros\Response\RedirectResponse' => 'Cake\Http\Response\RedirectResponse',
         'Laminas\Diactoros\MessageTrait' => 'Cake\Http\MessageTrait',
+    ]);
+
+    $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
+        new MethodCallRename('Cake\Http\Client\Response', 'cookies', 'getCookies'),
     ]);
 
     // PSR-17 factories, the HTTP client and messages now declare narrower return types.
@@ -223,6 +249,8 @@ return static function (RectorConfig $rectorConfig): void {
         ),
     ]);
 
+    $rectorConfig->rule(ExceptionHeaderRector::class);
+
     // ResponseEmitter::emit() got a new optional $bodyIsRange parameter, add it to overriding methods
     $rectorConfig->ruleWithConfiguration(ArgumentAdderRector::class, [
         new ArgumentAdder(
@@ -232,6 +260,18 @@ return static function (RectorConfig $rectorConfig): void {
             'bodyIsRange',
             null,
             new UnionType([new BooleanType(), new NullType()]),
+            ArgumentAddingScope::SCOPE_CLASS_METHOD,
+        ),
+    ]);
+
+    $rectorConfig->ruleWithConfiguration(ArgumentAdderRector::class, [
+        new ArgumentAdder(
+            'Cake\Collection\CollectionInterface',
+            'groupBy',
+            1,
+            'preserveKeys',
+            false,
+            new BooleanType(),
             ArgumentAddingScope::SCOPE_CLASS_METHOD,
         ),
     ]);
@@ -704,6 +744,8 @@ return static function (RectorConfig $rectorConfig): void {
             ]);
         }
     }
+
+    $rectorConfig->rule(WidenTableConditionsRector::class);
 
     // ===== Change parameter types to interfaces =====
 
@@ -1274,6 +1316,8 @@ return static function (RectorConfig $rectorConfig): void {
         }
     }
 
+    $rectorConfig->rule(ConsoleArgumentRector::class);
+
     // Rename validChoice() to validateChoice() for console input classes
     // @see https://github.com/cakephp/cakephp/pull/19220
     $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
@@ -1309,15 +1353,21 @@ return static function (RectorConfig $rectorConfig): void {
         new VoidMethod('Cake\Console\ConsoleInputOption', 'validateChoice'),
     ]);
 
+    $rectorConfig->rule(RemoveLegacyEscapeTitleRector::class);
+
     // BreadcrumbsHelper 'title' key/parameter renamed to 'content'
     // @see https://github.com/cakephp/cakephp/pull/18334
     $rectorConfig->rule(BreadcrumbsHelperTitleToContentRector::class);
+
+    $rectorConfig->rule(RenameHelperTemplatesRector::class);
 
     // Binary column type changes for TYPE_VARBINARY support
     // 'binary' with 'fixed' => true becomes 'binary' (remove fixed)
     // 'binary' without 'fixed' becomes 'varbinary'
     // @see https://github.com/cakephp/cakephp/pull/19258
     $rectorConfig->rule(BinaryColumnToVarbinaryRector::class);
+
+    $rectorConfig->rule(RestoreTextInsertDelimitersRector::class);
 
     // ===== callable to Closure type changes =====
     // These methods now use Closure instead of callable for more precise typing
@@ -1366,6 +1416,8 @@ return static function (RectorConfig $rectorConfig): void {
             new ObjectType('Closure'),
         ),
     ]);
+
+    $rectorConfig->rule(ViewTableCellsRector::class);
 
     // ResultSetFactory::getDtoHydrator() return type
     $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
