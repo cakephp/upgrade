@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  # Manual runs build the phar and keep it as a workflow artifact only.
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'phar/**'
+      - '.github/workflows/release.yml'
+      - 'composer.json'
+      - 'Makefile'
+
+permissions:
+  contents: read
+
+jobs:
+  phar:
+    name: Build phar
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Build with the lowest supported PHP version so composer resolves
+      # dependencies that work on every version the phar may run on.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, phar, zlib
+          ini-values: phar.readonly=0
+          coverage: none
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            echo "version=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build phar
+        run: make phar PHAR_VERSION=${{ steps.version.outputs.version }}
+
+      - name: Smoke test phar
+        run: |
+          # A dry run leaves the fixture untouched, so it runs in place. The
+          # fixture has no dependencies, so an empty autoloader is enough.
+          echo '<?php' > "$RUNNER_TEMP/autoload.php"
+
+          cd "$RUNNER_TEMP"
+          php "$GITHUB_WORKSPACE/dist/cakephp-upgrade.phar" upgrade rector --rules cakephp50 --dry-run \
+            --autoload "$RUNNER_TEMP/autoload.php" \
+            "$GITHUB_WORKSPACE/tests/test_apps/original/RectorCommand-testApply50/src" | tee output.txt
+          grep -q 'Upgrade complete' output.txt
+          grep -q 'files would have been changed' output.txt
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: cakephp-upgrade.phar
+          path: dist/cakephp-upgrade.phar
+          if-no-files-found: error
+
+      - name: Attach phar to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum cakephp-upgrade.phar > cakephp-upgrade.phar.sha256
+          gh release upload "${{ github.event.release.tag_name }}" \
+            cakephp-upgrade.phar cakephp-upgrade.phar.sha256 \
+            --clobber --repo "${{ github.repository }}"

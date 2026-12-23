@@ -4,9 +4,16 @@
 [![Minimum PHP Version](https://img.shields.io/badge/php-%3E%3D%208.2-8892BF.svg)](https://php.net/)
 [![License](https://poser.pugx.org/cakephp/upgrade/license.svg)](LICENSE)
 
-Upgrade tools for CakePHP meant to facilitate migrating between CakePHP 4.x
-versions, from CakePHP 4.x to CakePHP 5.x, and between CakePHP 5.x versions.
+Upgrade tools for CakePHP meant to facilitate migrating from CakePHP 3.x to 4.x,
+between CakePHP 4.x versions, from CakePHP 4.x to CakePHP 5.x, between CakePHP
+5.x versions and from CakePHP 5.x to CakePHP 6.x.
 This repository should be used as a standalone application and *not* as a plugin.
+
+> [!NOTE]
+> Always use the latest release, no matter which CakePHP version you are
+> upgrading from or to. It ships the rulesets for **every** supported CakePHP
+> version, not only those of the newest major version. You don't need an older
+> release of the upgrade tool to upgrade an older application.
 
 ## Table of Contents
 
@@ -20,6 +27,45 @@ This repository should be used as a standalone application and *not* as a plugin
 - [Development](#development)
 
 ## Installation
+
+### Phar (recommended)
+
+Download `cakephp-upgrade.phar` from the
+[latest release](https://github.com/cakephp/upgrade/releases/latest) and run it
+with PHP. It already bundles all dependencies and every ruleset, so the same
+phar handles any upgrade path, e.g. 4.x to 5.0 as well as 5.x to 6.0:
+
+```bash
+curl -LO https://github.com/cakephp/upgrade/releases/latest/download/cakephp-upgrade.phar
+php cakephp-upgrade.phar upgrade rector --rules cakephp54 /path/to/your/app/src
+```
+
+`php cakephp-upgrade.phar` takes the same commands as `bin/cake` in the examples
+below. On first run the phar unpacks itself into
+`<system temp dir>/cakephp-upgrade/<build>`, because rector cannot run from
+inside a phar. Set `CAKE_UPGRADE_CACHE_DIR` to unpack it somewhere else.
+
+#### Updating the phar
+
+```bash
+php cakephp-upgrade.phar self-update            # update to the latest release
+php cakephp-upgrade.phar self-update --check    # only check for a newer release
+php cakephp-upgrade.phar self-update 6.0.1      # install a specific release
+php cakephp-upgrade.phar self-update --rollback # restore the previous phar
+```
+
+`self-update` verifies the download against the release's SHA-256 checksum and
+keeps the previous phar next to it as `cakephp-upgrade.phar.old`. When the phar
+lives in a directory you can't write to (e.g. `/usr/local/bin`), run it with
+`sudo`.
+
+The phar also checks for a newer release at most once a day and prints a notice
+when one is available. It never updates itself without being asked. Set
+`CAKE_UPGRADE_NO_UPDATE_CHECK=1` to turn the check off. It is also off when the
+`CI` environment variable is set. If you hit GitHub API rate limits, set
+`GITHUB_TOKEN`.
+
+### From source
 
 First clone this repository or download a zipball:
 
@@ -166,6 +212,13 @@ To install dev-dependencies use `composer setup`. Then you will be able to
 run `composer test` and `composer cs-check` etc.
 
 See also `Makefile` for more shortcut commands.
+
+### Building the phar
+
+`make phar` builds `dist/cakephp-upgrade.phar` from the current working tree,
+installing only the production dependencies in `build/phar-src`. Publishing a
+GitHub release runs the `Release` workflow, which builds the phar and attaches
+it, along with a SHA-256 checksum, to that release.
 
 ### CakePHP 6 condition predicates
 
