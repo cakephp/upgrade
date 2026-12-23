@@ -248,6 +248,18 @@ return static function (RectorConfig $rectorConfig): void {
         ),
     ]);
 
+    $rectorConfig->ruleWithConfiguration(ArgumentAdderRector::class, [
+        new ArgumentAdder(
+            'Cake\Collection\CollectionInterface',
+            'groupBy',
+            1,
+            'preserveKeys',
+            false,
+            new BooleanType(),
+            ArgumentAddingScope::SCOPE_CLASS_METHOD,
+        ),
+    ]);
+
     // ===== Remove underscores from property names =====
 
     $map = [
