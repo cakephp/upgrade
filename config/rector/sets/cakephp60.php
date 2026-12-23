@@ -11,6 +11,7 @@ use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
+use Cake\Upgrade\Rector\Cake6\ViewTableCellsRector;
 use Cake\Upgrade\Rector\Cake6\VoidMethod;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
@@ -1363,6 +1364,8 @@ return static function (RectorConfig $rectorConfig): void {
             new ObjectType('Closure'),
         ),
     ]);
+
+    $rectorConfig->rule(ViewTableCellsRector::class);
 
     // ResultSetFactory::getDtoHydrator() return type
     $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
