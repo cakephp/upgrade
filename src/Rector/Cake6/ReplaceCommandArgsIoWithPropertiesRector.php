@@ -3,32 +3,29 @@ declare(strict_types=1);
 
 namespace Cake\Upgrade\Rector\Cake6;
 
-use Cake\Command\Command;
 use PhpParser\Node;
-use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Param;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\NullableType;
 use PhpParser\Node\Stmt\ClassMethod;
-use PHPStan\Reflection\ReflectionProvider;
-use Rector\PhpParser\Node\BetterNodeFinder;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\NodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
-use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
-use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
+use Rector\RuleDoc\CodeSample\CodeSample;
+use Rector\RuleDoc\RuleDefinition;
 
 final class ReplaceCommandArgsIoWithPropertiesRector extends AbstractRector
 {
-    public function __construct(
-        protected BetterNodeFinder $betterNodeFinder,
-        protected ReflectionProvider $reflectionProvider,
-    ) {
-    }
-
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Replace `$args` and `$io` parameters in Command classes with `$this->args` and `$this->io`',
+            'Update command method signatures and use the command argument and IO properties.',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
@@ -53,13 +50,13 @@ class TestCommand extends Command
     public function execute()
     {
         $this->io->out('Hello');
-        $this->someMethod();
+        $this->someMethod($this->args, $this->io);
     }
 
-    protected function someMethod(): void
+    protected function someMethod(Arguments $args, ConsoleIo $io): void
     {
-        $someArg = $this->args->getArgument('some');
-        $this->io->warning('Warn');
+        $someArg = $args->getArgument('some');
+        $io->warning('Warn');
     }
 }
 CODE_SAMPLE,
@@ -73,85 +70,75 @@ CODE_SAMPLE,
         return [ClassMethod::class];
     }
 
+    /**
+     * @param \PhpParser\Node\Stmt\ClassMethod $node
+     */
     public function refactor(Node $node): ?Node
     {
-        if (! $node instanceof ClassMethod) {
+        if (!$this->isNames($node, ['execute', 'displayHelp', 'setOutputLevel', 'run', 'executeCommand'])) {
             return null;
         }
 
-        // Make sure we are in a class
-        $scope = ScopeFetcher::fetch($node);
-        if (!$scope->isInClass()) {
-            return null;
-        }
-        $class = $scope->getClassReflection();
-
-        // Skip if class doesn't extend Command (you can expand to check parent name)
-        $baseCommandClass = $this->reflectionProvider->getClass(Command::class);
-        if ($class->getName() === Command::class || $class->isSubclassOfClass($baseCommandClass) === false) {
+        $class = ScopeFetcher::fetch($node)->getClassReflection();
+        if (!$class?->isSubclassOf('Cake\Console\BaseCommand')) {
             return null;
         }
 
-        // The command event hooks still receive $args and $io in 6.x
-        if ($this->isNames($node, ['beforeExecute', 'afterExecute'])) {
-            return null;
-        }
-
-        // Find if params are $args and/or $io
-        $argsParam = $this->findParam($node, 'args');
-        $ioParam = $this->findParam($node, 'io');
-
-        if (! $argsParam && ! $ioParam) {
-            return null;
-        }
-
-        // Replace all `$args` and `$io` usages inside the method body
-        $this->traverseNodesWithCallable($node->stmts ?? [], function (Node $innerNode) use ($argsParam, $ioParam) {
-            // Replace `$args` and `$io` variables
-            if ($innerNode instanceof Variable) {
-                if ($argsParam && $innerNode->name === 'args') {
-                    return new PropertyFetch(new Variable('this'), 'args');
-                }
-
-                if ($ioParam && $innerNode->name === 'io') {
-                    return new PropertyFetch(new Variable('this'), 'io');
-                }
+        // These entry points still accept an optional IO instance.
+        if ($this->isNames($node, ['run', 'executeCommand'])) {
+            $param = $node->params[$this->isName($node, 'run') ? 1 : 2] ?? null;
+            $type = $param?->type;
+            if ($type instanceof NullableType) {
+                $type = $type->type;
+            }
+            if (!$type instanceof Name || !$this->isName($type, 'Cake\Console\ConsoleIo')) {
+                return null;
             }
 
-            // Remove `$args` / `$io` from method calls on `$this`
-            if (
-                $innerNode instanceof MethodCall
-                && $innerNode->var instanceof Variable
-                && $innerNode->var->name === 'this'
-            ) {
-                $innerNode->args = array_values(array_filter(
-                    $innerNode->args,
-                    fn(Node\Arg $arg) => !($arg->value instanceof Variable &&
-                        in_array($arg->value->name, ['args', 'io'], true)),
+            $param->type = new NullableType(new FullyQualified('Cake\Console\ConsoleIoInterface'));
+            $param->default ??= new ConstFetch(new Name('null'));
+
+            return $node;
+        }
+
+        // displayHelp() retains its parser. Map by position as overrides can rename parameters.
+        $offset = $this->isName($node, 'displayHelp') ? 1 : 0;
+        if (count($node->params) < $offset + 2 || $node->params[$offset]->default !== null) {
+            return null;
+        }
+
+        $properties = [];
+        foreach (['args', 'io'] as $index => $property) {
+            $param = $node->params[$offset + $index] ?? null;
+            if (!$param->var instanceof Variable || !is_string($param->var->name)) {
+                return null;
+            }
+            $properties[$param->var->name] = $property;
+        }
+
+        array_splice($node->params, $offset, 2);
+        // A closure can capture a local variable by name or shadow it with its own parameter.
+        if ((new NodeFinder())->findFirstInstanceOf($node->stmts ?? [], FunctionLike::class)) {
+            $locals = [];
+            foreach ($properties as $name => $property) {
+                $locals[] = new Expression(new Assign(
+                    new Variable($name),
+                    new PropertyFetch(new Variable('this'), $property),
                 ));
+            }
+            $node->stmts = array_merge($locals, $node->stmts);
 
-                return $innerNode;
+            return $node;
+        }
+
+        $this->traverseNodesWithCallable($node->stmts ?? [], function (Node $child) use ($properties) {
+            if ($child instanceof Variable && is_string($child->name) && isset($properties[$child->name])) {
+                return new PropertyFetch(new Variable('this'), $properties[$child->name]);
             }
 
             return null;
-        });
-
-        // Remove the parameters themselves
-        $node->params = array_filter($node->params, function (Param $param) {
-            return !in_array($this->getName($param), ['args', 'io'], true);
         });
 
         return $node;
-    }
-
-    private function findParam(ClassMethod $method, string $name): ?Param
-    {
-        foreach ($method->params as $param) {
-            if ($this->getName($param) === $name) {
-                return $param;
-            }
-        }
-
-        return null;
     }
 }
