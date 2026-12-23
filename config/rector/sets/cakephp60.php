@@ -11,6 +11,7 @@ use Cake\Upgrade\Rector\Cake6\ExceptionHeaderRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
 use Cake\Upgrade\Rector\Cake6\RemoveLegacyEscapeTitleRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
+use Cake\Upgrade\Rector\Cake6\RenameHelperTemplatesRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RestoreTextInsertDelimitersRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
@@ -1347,6 +1348,8 @@ return static function (RectorConfig $rectorConfig): void {
     // BreadcrumbsHelper 'title' key/parameter renamed to 'content'
     // @see https://github.com/cakephp/cakephp/pull/18334
     $rectorConfig->rule(BreadcrumbsHelperTitleToContentRector::class);
+
+    $rectorConfig->rule(RenameHelperTemplatesRector::class);
 
     // Binary column type changes for TYPE_VARBINARY support
     // 'binary' with 'fixed' => true becomes 'binary' (remove fixed)
