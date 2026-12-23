@@ -8,6 +8,7 @@ use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
 use Cake\Upgrade\Rector\Cake6\ChangeContainerReturnTypeRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\ConsoleArgumentRector;
+use Cake\Upgrade\Rector\Cake6\DsnClassMapRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\ExceptionHeaderRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
@@ -696,6 +697,8 @@ return static function (RectorConfig $rectorConfig): void {
             }
         }
     }
+
+    $rectorConfig->rule(DsnClassMapRector::class);
 
     // ===== Add static return types =====
 
