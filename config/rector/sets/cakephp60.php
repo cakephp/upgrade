@@ -12,6 +12,7 @@ use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
 use Cake\Upgrade\Rector\Cake6\RestoreTextInsertDelimitersRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
+use Cake\Upgrade\Rector\Cake6\RouteTargetRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
 use Cake\Upgrade\Rector\Cake6\UseQuarterRangeRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
@@ -57,6 +58,8 @@ return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->rule(EventManagerOnRector::class);
 
     $rectorConfig->rule(ReplaceCommandArgsIoWithPropertiesRector::class);
+
+    $rectorConfig->rule(RouteTargetRector::class);
 
     // RouteBuilder argument reordering
     $rectorConfig->rule(RouteBuilderToCallbackFirstRector::class);
