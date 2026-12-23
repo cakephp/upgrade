@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Cake\Upgrade\Rector\Cake6\BinaryColumnToVarbinaryRector;
 use Cake\Upgrade\Rector\Cake6\BreadcrumbsHelperTitleToContentRector;
+use Cake\Upgrade\Rector\Cake6\ChangeContainerReturnTypeRector;
 use Cake\Upgrade\Rector\Cake6\ConditionOperatorsToPredicatesRector;
 use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
@@ -79,6 +80,8 @@ return static function (RectorConfig $rectorConfig): void {
         new RenameProperty('Cake\ORM\Entity', '_fields', 'dynamicFields'),
         new RenameProperty('Cake\Datasource\EntityTrait', '_fields', 'dynamicFields'),
     ]);
+
+    $rectorConfig->rule(ChangeContainerReturnTypeRector::class);
 
     // ===== Dependency injection: league/container is gone, use Cake\Container =====
     // @see https://github.com/cakephp/cakephp/pull/19559
