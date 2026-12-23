@@ -8,6 +8,7 @@ use Cake\Upgrade\Rector\Cake6\EventManagerOnRector;
 use Cake\Upgrade\Rector\Cake6\RemoveAssignmentFromVoidMethodRector;
 use Cake\Upgrade\Rector\Cake6\RenameAccessibleFieldsRector;
 use Cake\Upgrade\Rector\Cake6\ReplaceCommandArgsIoWithPropertiesRector;
+use Cake\Upgrade\Rector\Cake6\RestoreTextInsertDelimitersRector;
 use Cake\Upgrade\Rector\Cake6\RouteBuilderToCallbackFirstRector;
 use Cake\Upgrade\Rector\Cake6\TranslationToGetOrCreateTranslationRector;
 use Cake\Upgrade\Rector\Cake6\ValidationTimingToWhenRector;
@@ -1315,6 +1316,8 @@ return static function (RectorConfig $rectorConfig): void {
     // 'binary' without 'fixed' becomes 'varbinary'
     // @see https://github.com/cakephp/cakephp/pull/19258
     $rectorConfig->rule(BinaryColumnToVarbinaryRector::class);
+
+    $rectorConfig->rule(RestoreTextInsertDelimitersRector::class);
 
     // ===== callable to Closure type changes =====
     // These methods now use Closure instead of callable for more precise typing
