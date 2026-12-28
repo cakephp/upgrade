@@ -81,6 +81,8 @@ php composer.phar install --no-dev
 
 ## Usage
 
+Run `bin/cake upgrade rector --list` to see all available rulesets without supplying an application path.
+
 The upgrade tool provides a standalone application that can be used to upgrade
 other applications or cakephp plugins. Each of the subcommands accepts a path
 that points to the application you want to upgrade.
