@@ -4,7 +4,7 @@ declare(strict_types=1);
 use Rector\Config\RectorConfig;
 
 /**
- * This file is/should be imported by all other rulesets to define
+ * All public rulesets import this file to define
  * default config overwrites which are needed for this app to work properly
  */
 return static function (RectorConfig $rectorConfig): void {
