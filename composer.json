@@ -28,7 +28,7 @@
     "prefer-stable": true,
     "minimum-stability": "dev",
     "scripts": {
-        "setup": "cp composer.json composer.backup && make install-dev && mv composer.backup composer.json",
+        "setup": "make install-dev",
         "cs-check": "phpcs",
         "cs-fix": "phpcbf",
         "test": "phpunit --display-all-issues"
