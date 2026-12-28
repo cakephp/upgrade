@@ -94,6 +94,24 @@ The `bin/cake upgrade rector` command exits with `0` on success or `1` on
 failure. With `--dry-run`, it exits with `2` when Rector proposes changes and
 `0` when there are no changes. Use `--no-diffs` to hide the diff output.
 
+## Applying a sequence of framework rules
+
+Run the following from the upgrade tool directory with your application's current dependencies installed.
+
+~~~bash
+bin/cake upgrade --from 5.2 --to 6.0 --dry-run /path/to/app
+~~~
+
+This runs `cakephp53`, `cakephp54` and `cakephp60` in order on the application's
+`src`, `tests`, `config` and `templates` directories. A dry run previews each step
+against the original files. Remove `--dry-run` to apply changes cumulatively.
+Review the diff, update dependencies and run the application's tests before
+moving on to another major version.
+
+Supply both versions as major.minor numbers with matching numbered rulesets.
+The plan excludes plugin and optional rules. Omitting both options retains
+the existing 5.0 and 5.1 sequence.
+
 ## Upgrading between CakePHP 4.x versions
 
 When upgrading between CakePHP 4.x versions the `rector` command can automate
