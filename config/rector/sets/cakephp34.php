@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 use Cake\Upgrade\Rector\Cake3\ModalToGetSet\ModalToGetSet;
 use Cake\Upgrade\Rector\Cake3\ModalToGetSet\ModalToGetSetRector;
+use Cake\Upgrade\Rector\PropertyFetchToMethodCall\PropertyFetchToMethodCall;
+use Cake\Upgrade\Rector\PropertyFetchToMethodCall\PropertyFetchToMethodCallRector;
 use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\Rector\PropertyFetch\RenamePropertyRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
 use Rector\Renaming\ValueObject\RenameProperty;
-use Rector\Transform\Rector\Assign\PropertyFetchToMethodCallRector;
-use Rector\Transform\ValueObject\PropertyFetchToMethodCall;
 use Rector\ValueObject\Visibility;
 use Rector\Visibility\Rector\ClassMethod\ChangeMethodVisibilityRector;
 use Rector\Visibility\ValueObject\ChangeMethodVisibility;

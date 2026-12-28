@@ -18,6 +18,7 @@ namespace Cake\Upgrade\Test\TestCase\Command;
 
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
 use Cake\Upgrade\Test\TestCase\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * RectorCommand test.
@@ -41,6 +42,26 @@ class RectorCommandTest extends TestCase
         parent::setUp();
 
         $this->configApplication('\Cake\Upgrade\Application', []);
+    }
+
+    public static function rulesetProvider(): iterable
+    {
+        foreach (glob(ROOT . '/config/rector/*.php') as $file) {
+            $name = basename($file, '.php');
+            if ($name !== 'defaults') {
+                yield $name => [$name];
+            }
+        }
+    }
+
+    #[DataProvider('rulesetProvider')]
+    public function testRulesetLoads(string $name): void
+    {
+        $this->setupTestApp('testApplyAppDir');
+        file_put_contents(TEST_APP . 'Command/HelloCommand.php', '<?php class Probe {}');
+        $this->exec("upgrade rector --rules {$name} --dry-run " . TEST_APP);
+
+        $this->assertExitSuccess();
     }
 
     /**
@@ -105,6 +126,15 @@ class RectorCommandTest extends TestCase
 
         $this->assertExitSuccess();
         $this->assertOutputContains('No changes required');
+    }
+
+    public function testApply3(): void
+    {
+        $this->setupTestApp(__FUNCTION__);
+        $this->exec('upgrade rector --rules cakephp3 ' . TEST_APP);
+
+        $this->assertExitSuccess();
+        $this->assertTestAppUpgraded();
     }
 
     public function testApply40(): void
