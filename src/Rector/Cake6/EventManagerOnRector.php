@@ -16,7 +16,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 /**
  * Swaps the 2nd and 3rd arguments of EventManagerInterface::on() when called with 3 arguments.
  *
- * @see \Cake\Upgrade\Test\TestCase\Rector\MethodCall\EventManagerOnRector\EventManagerOnRectorTest
+ * @see \Cake\Upgrade\Test\TestCase\Rector\Cake6\EventManagerOnRector\EventManagerOnRectorTest
  */
 final class EventManagerOnRector extends AbstractRector
 {

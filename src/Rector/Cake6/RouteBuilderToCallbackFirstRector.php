@@ -19,7 +19,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  * Reorders RouteBuilder scope/prefix/plugin/resources arguments
  * to have callback second and params/options third.
  *
- * @see \Cake\Upgrade\Test\TestCase\Rector\MethodCall\RouteBuilderToCallbackFirstRector\RouteBuilderToCallbackFirstRectorTest
+ * @see \Cake\Upgrade\Test\TestCase\Rector\Cake6\RouteBuilderToCallbackFirstRector\RouteBuilderToCallbackFirstRectorTest
  */
 final class RouteBuilderToCallbackFirstRector extends AbstractRector
 {
