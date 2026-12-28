@@ -6,6 +6,7 @@ namespace Cake\Upgrade\Test\TestCase\Command;
 use Cake\Upgrade\Application;
 use Cake\Upgrade\Test\TestCase\TestCase;
 use Cake\Utility\Filesystem;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class UpgradeCommandTest extends TestCase
 {
@@ -53,6 +54,37 @@ class UpgradeCommandTest extends TestCase
         $this->assertExitError();
         $this->assertOutputNotContains('Applying cakephp51');
         $this->assertOutputNotContains('composer require');
+    }
+
+    public function testExplicitVersions(): void
+    {
+        file_put_contents(TEST_APP . 'src/Example.php', '<?php class Example {}');
+        $this->exec('upgrade --from 5.2 --to 6.0 ' . TEST_APP);
+
+        $this->assertExitSuccess();
+        $this->assertOutputNotContains('Applying cakephp52');
+        $this->assertOutputContains('Applying cakephp53');
+        $this->assertOutputContains('Applying cakephp54');
+        $this->assertOutputContains('Applying cakephp60');
+        $this->assertOutputContains('cakephp/cakephp:^6.0');
+    }
+
+    public static function invalidVersions(): iterable
+    {
+        yield 'missing target' => ['--from 5.2', 'Specify both'];
+        yield 'unknown release' => ['--from 5.2 --to 9.9', 'Choose increasing'];
+        yield 'downgrade' => ['--from 5.4 --to 5.2', 'Choose increasing'];
+        yield 'multiple major versions' => ['--from 4.5 --to 6.0', 'one major version'];
+    }
+
+    #[DataProvider('invalidVersions')]
+    public function testInvalidVersions(string $options, string $message): void
+    {
+        $this->exec("upgrade {$options} " . TEST_APP);
+
+        $this->assertExitError();
+        $this->assertErrorContains($message);
+        $this->assertOutputNotContains('Applying');
     }
 
     public function testSuccess(): void

@@ -20,6 +20,8 @@ use Cake\Console\Arguments;
 use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
+use Cake\Upgrade\UpgradePlan;
+use InvalidArgumentException;
 
 /**
  * Entry point into the upgrade process
@@ -43,6 +45,14 @@ class UpgradeCommand extends BaseCommand
             return static::CODE_ERROR;
         }
 
+        try {
+            $plan = UpgradePlan::between($args->getOption('from'), $args->getOption('to'));
+        } catch (InvalidArgumentException $exception) {
+            $io->error($exception->getMessage());
+
+            return static::CODE_ERROR;
+        }
+
         $directories = [];
         foreach (['src', 'tests', 'config', 'templates'] as $name) {
             $directory = $root . DIRECTORY_SEPARATOR . $name;
@@ -58,7 +68,7 @@ class UpgradeCommand extends BaseCommand
 
         $dryRun = $args->getOption('dry-run');
         $result = static::CODE_SUCCESS;
-        foreach (['cakephp50', 'cakephp51'] as $rules) {
+        foreach ($plan->rulesets as $rules) {
             $io->out("<info>Applying {$rules} Rector rules</info>");
             $options = ['--rules', $rules];
             if ($dryRun) {
@@ -76,7 +86,7 @@ class UpgradeCommand extends BaseCommand
 
         if (!$dryRun) {
             $io->out('Next upgrade your <info>composer.json</info>.');
-            $io->out("Run <info>composer require -W 'cakephp/cakephp:^5.1'</info>.");
+            $io->out("Run <info>composer require -W 'cakephp/cakephp:^{$plan->target}'</info>.");
         }
 
         return $result;
@@ -92,12 +102,18 @@ class UpgradeCommand extends BaseCommand
     {
         $parser
             ->setDescription([
-                'Apply the CakePHP 5.0 and 5.1 Rector rules to src, tests, config and templates.',
+                'Apply CakePHP rules to src, tests, config and templates. Defaults to 5.0 and 5.1.',
                 'Use upgrade rector --rules to run a specific ruleset on an individual directory.',
             ])
             ->addArgument('path', [
                 'help' => 'The path to the application or plugin.',
                 'required' => true,
+            ])
+            ->addOption('from', [
+                'help' => 'Current CakePHP version, e.g. 5.2. Requires --to.',
+            ])
+            ->addOption('to', [
+                'help' => 'Target CakePHP version, e.g. 6.0. Requires --from.',
             ])
             ->addOption('dry-run', [
                 'help' => 'Dry run.',
