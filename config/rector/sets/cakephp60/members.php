@@ -3,17 +3,11 @@ declare(strict_types=1);
 
 use Cake\Upgrade\Rector\Cake6\DsnClassMapRector;
 use Cake\Upgrade\Rector\Cake6\WidenTableConditionsRector;
+use Cake\Upgrade\Rector\Configuration\MemberMappings;
 use PHPStan\Type\ObjectType;
 use Rector\Config\RectorConfig;
-use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
-use Rector\Renaming\Rector\PropertyFetch\RenamePropertyRector;
-use Rector\Renaming\ValueObject\MethodCallRename;
-use Rector\Renaming\ValueObject\RenameProperty;
-use Rector\StaticTypeMapper\ValueObject\Type\SimpleStaticType;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector;
-use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnTypeDeclarationRector;
 use Rector\TypeDeclaration\ValueObject\AddParamTypeDeclaration;
-use Rector\TypeDeclaration\ValueObject\AddReturnTypeDeclaration;
 
 return static function (RectorConfig $rectorConfig): void {
     $packages = [
@@ -42,14 +36,9 @@ return static function (RectorConfig $rectorConfig): void {
         'TestSuite' => require __DIR__ . '/members/testsuite.php',
     ];
 
+    $mappings = new MemberMappings($rectorConfig);
     foreach ($packages as $package) {
-        foreach ($package['properties'] as $className => $properties) {
-            foreach ($properties as $property) {
-                $rectorConfig->ruleWithConfiguration(RenamePropertyRector::class, [
-                    new RenameProperty($className, $property, substr($property, 1)),
-                ]);
-            }
-        }
+        $mappings->removePropertyUnderscores($package['properties']);
     }
 
     $rectorConfig->rule(DsnClassMapRector::class);
@@ -91,13 +80,7 @@ return static function (RectorConfig $rectorConfig): void {
     ];
 
     // For cakephp/cakephp#18115
-    foreach ($staticReturnTypeMap as $className => $methods) {
-        foreach ($methods as $method) {
-            $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
-                new AddReturnTypeDeclaration($className, $method, new SimpleStaticType($className)),
-            ]);
-        }
-    }
+    $mappings->addStaticReturnTypes($staticReturnTypeMap);
 
     $rectorConfig->rule(WidenTableConditionsRector::class);
 
@@ -123,22 +106,10 @@ return static function (RectorConfig $rectorConfig): void {
     ksort($packages);
 
     foreach (array_column($packages, 'methods') as $definitions) {
-        foreach ($definitions as $className => $methods) {
-            foreach ($methods as $method) {
-                $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
-                    new MethodCallRename($className, $method, substr($method, 1)),
-                ]);
-            }
-        }
+        $mappings->removeMethodUnderscores($definitions);
     }
 
     foreach (array_column($packages, 'renames') as $definitions) {
-        foreach ($definitions as $className => $methods) {
-            foreach ($methods as $oldMethod => $newMethod) {
-                $rectorConfig->ruleWithConfiguration(RenameMethodRector::class, [
-                    new MethodCallRename($className, $oldMethod, $newMethod),
-                ]);
-            }
-        }
+        $mappings->renameMethods($definitions);
     }
 };

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Cake\Upgrade\Rector\Cake6\ExceptionHeaderRector;
+use Cake\Upgrade\Rector\Configuration\MemberMappings;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\MixedType;
@@ -16,7 +17,6 @@ use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
-use Rector\StaticTypeMapper\ValueObject\Type\SimpleStaticType;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnTypeDeclarationRector;
 use Rector\TypeDeclaration\ValueObject\AddParamTypeDeclaration;
@@ -61,13 +61,7 @@ return static function (RectorConfig $rectorConfig): void {
             'withRequestTarget', 'withMethod', 'withUri',
         ],
     ];
-    foreach ($httpMessageStaticMethods as $className => $methods) {
-        foreach ($methods as $method) {
-            $rectorConfig->ruleWithConfiguration(AddReturnTypeDeclarationRector::class, [
-                new AddReturnTypeDeclaration($className, $method, new SimpleStaticType($className)),
-            ]);
-        }
-    }
+    (new MemberMappings($rectorConfig))->addStaticReturnTypes($httpMessageStaticMethods);
 
     // Client request data is now limited to array|string|null
     $clientDataType = new UnionType([new ArrayType(new MixedType(), new MixedType()), new StringType(), new NullType()]);
