@@ -102,3 +102,34 @@ jobs:
 
       - name: Run PHP CodeSniffer
         run: vendor/bin/phpcs --report=checkstyle | cs2pr
+
+  cakephp60-compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl
+          coverage: none
+
+      - name: Transform the application with CakePHP 5 installed
+        run: |
+          make install-dev
+          mkdir -p tmp
+          cp -R tests/test_apps/original/RectorCommand-testApply60 tmp/compatibility
+          bin/cake upgrade rector --rules cakephp60 tmp/compatibility
+          diff -ru tests/test_apps/upgraded/RectorCommand-testApply60 tmp/compatibility
+
+      - uses: actions/checkout@v7
+        with:
+          repository: cakephp/cakephp
+          ref: 6.x
+          path: framework
+          persist-credentials: false
+
+      - name: Load transformed classes against CakePHP 6 in isolated PHP processes
+        run: |
+          composer install --working-dir=framework --no-dev --no-interaction
+          find tmp/compatibility/src -name '*.php' -print0 |
+            xargs -0 -n1 php -r 'require "framework/vendor/autoload.php"; require $argv[1];'
