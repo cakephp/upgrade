@@ -141,6 +141,25 @@ class RectorCommandTest extends TestCase
         $this->assertOutputContains('No changes required');
     }
 
+    public static function upgradedApps(): iterable
+    {
+        foreach (['3', '40', '45', '50', '51', '52', '53', '54', '60'] as $version) {
+            yield 'cakephp' . $version => ['cakephp' . $version, 'testApply' . $version];
+        }
+        yield 'chronos3' => ['chronos3', 'testApplyChronos3DateTime'];
+        yield 'migrations45' => ['migrations45', 'testApplyMigrations45'];
+    }
+
+    #[DataProvider('upgradedApps')]
+    public function testSecondPassIsClean(string $rules, string $app): void
+    {
+        $path = UPGRADED_APPS . 'RectorCommand-' . $app;
+        $this->exec("upgrade rector --rules {$rules} --dry-run " . $path);
+
+        $this->assertExitSuccess();
+        $this->assertOutputContains('No changes required');
+    }
+
     public function testApply3(): void
     {
         $this->setupTestApp(__FUNCTION__);
