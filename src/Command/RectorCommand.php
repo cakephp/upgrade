@@ -21,6 +21,7 @@ use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Upgrade\Rector\RectorRunner;
+use Cake\Upgrade\Rector\RulesetRegistry;
 
 /**
  * Runs rector rulesets against the provided path.
@@ -39,7 +40,27 @@ class RectorCommand extends BaseCommand
      */
     public function execute(Arguments $args, ConsoleIo $io): ?int
     {
+        $sets = (new RulesetRegistry())->all();
+        if ($args->getOption('list')) {
+            $io->out(implode(PHP_EOL, array_keys($sets)));
+
+            return static::CODE_SUCCESS;
+        }
+
+        $name = (string)$args->getOption('rules');
+        if (!isset($sets[$name])) {
+            $io->error("Unknown ruleset `{$name}`. Use --list to see available rulesets.");
+
+            return static::CODE_ERROR;
+        }
+
         $path = (string)$args->getArgument('path');
+        if ($path === '') {
+            $io->error('Provide an application path or use --list.');
+
+            return static::CODE_ERROR;
+        }
+
         if (!file_exists($path)) {
             $io->error("The provided path `{$path}` does not exist.");
 
@@ -61,7 +82,7 @@ class RectorCommand extends BaseCommand
             return static::CODE_ERROR;
         }
 
-        $exitCode = $this->runRector($io, $args, $autoload);
+        $exitCode = $this->runRector($io, $args, $autoload, $sets[$name]);
         $dryRun = $args->getOption('dry-run');
         if ($dryRun && $exitCode === static::CODE_CHANGES) {
             $io->out('Rector found changes');
@@ -84,16 +105,17 @@ class RectorCommand extends BaseCommand
      * @param \Cake\Console\ConsoleIo $io The io object to output with
      * @param \Cake\Console\Arguments $args The Arguments object
      * @param string $autoload The autoload file path.
+     * @param string $config The selected ruleset path.
      * @return int
      */
-    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload): int
+    protected function runRector(ConsoleIo $io, Arguments $args, string $autoload, string $config): int
     {
         $io->info('Starting rector at ' . date('Y-m-d H:i:s'));
 
         return (new RectorRunner())->run(
             $io,
             (string)realpath((string)$args->getArgument('path')),
-            ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php',
+            $config,
             $autoload,
             dryRun: (bool)$args->getOption('dry-run'),
             perFile: (bool)$args->getOption('per-file'),
@@ -158,7 +180,10 @@ class RectorCommand extends BaseCommand
             ])
             ->addArgument('path', [
                 'help' => 'The path to the application or plugin.',
-                'required' => true,
+            ])
+            ->addOption('list', [
+                'help' => 'List available Rector rulesets.',
+                'boolean' => true,
             ])
             ->addOption('rules', [
                 'help' => 'The rector ruleset to run',

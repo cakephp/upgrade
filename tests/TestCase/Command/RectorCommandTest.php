@@ -121,14 +121,33 @@ class RectorCommandTest extends TestCase
         $this->assertOutputContains('Rector found changes');
     }
 
-    public function testRectorFailure(): void
+    public function testUnknownRuleset(): void
     {
         $this->setupTestApp('testApplyAppDir');
         $this->exec('upgrade rector --rules missing-ruleset --dry-run ' . TEST_APP);
 
         $this->assertExitError();
         $this->assertOutputNotContains('Rector applied successfully');
-        $this->assertErrorContains('Rector failed');
+        $this->assertErrorContains('Unknown ruleset');
+        $this->assertErrorContains('--list');
+    }
+
+    public function testListWithoutPath(): void
+    {
+        $this->exec('upgrade rector --list');
+
+        $this->assertExitSuccess();
+        $this->assertOutputContains('cakephp60');
+        $this->assertOutputContains('migrations50');
+        $this->assertOutputNotContains('defaults');
+    }
+
+    public function testPathRequiredForProcessing(): void
+    {
+        $this->exec('upgrade rector');
+
+        $this->assertExitError();
+        $this->assertErrorContains('Provide an application path');
     }
 
     public function testCleanDryRun(): void
