@@ -208,12 +208,13 @@ bin/cake upgrade rector /home/mark/Sites/my-app/config
 
 ## Development
 
-To ease installation & usage, this package does not
-use `require-dev` in `composer.json` as the installed PHPUnit and
-CakePHP packages cause conflicts with the rector tasks.
+Run `composer setup` on PHP 8.3 or later to install the test dependencies.
+Use `composer test` and `composer cs-check` for subsequent runs.
 
-To install dev-dependencies use `composer setup`. Then you will be able to
-run `composer test` and `composer cs-check` etc.
+Setup copies the production manifest to `composer.dev.json` and resolves the
+full framework, migrations and PHPUnit there. This keeps `composer.json` and
+`composer.lock` unchanged. Both installations share `vendor/`. After switching
+back to a production install, run setup again before testing.
 
 See also `Makefile` for more shortcut commands.
 

@@ -1,24 +1,25 @@
-.PHONY: install-dev test check-cs phar
+.PHONY: install-dev install-dev-lowest install-dev-ignore-reqs test cs-check phar
 
+# The full framework replaces cakephp/console during dependency resolution,
+# even for --no-dev. Keep that resolution out of the production lock file.
 DEV_DEPENDENCIES = cakephp/cakephp:5.x-dev \
-  cakephp/cakephp-codesniffer:^5.0 \
   mikey179/vfsstream:^1.6.8 \
   phpunit/phpunit:^12.1.3 \
   cakephp/migrations:^5.0.0
 
-install-dev:
-	composer require --dev $(DEV_DEPENDENCIES)
+install-dev-lowest: DEV_FLAGS = --prefer-lowest
+install-dev-ignore-reqs: DEV_FLAGS = --ignore-platform-reqs
+install-dev install-dev-lowest install-dev-ignore-reqs:
+	cp composer.json composer.dev.json
+	COMPOSER=composer.dev.json composer require --dev $(DEV_FLAGS) $(DEV_DEPENDENCIES)
 
-install-dev-lowest:
-	composer require --dev --prefer-lowest $(DEV_DEPENDENCIES)
+vendor/bin/phpunit:
+	$(MAKE) install-dev
 
-install-dev-ignore-reqs:
-	composer require --dev --ignore-platform-reqs $(DEV_DEPENDENCIES)
-
-test: install-dev
+test: vendor/bin/phpunit
 	composer test
 
-cs-check: install-dev
+cs-check: vendor/bin/phpunit
 	composer cs-check
 
 PHAR_VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)

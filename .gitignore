@@ -2,6 +2,8 @@
 /vendor/
 /logs/
 /composer.lock
+/composer.dev.json
+/composer.dev.lock
 /plugins/DebugKit
 /phpunit.phar
 .phpunit*
