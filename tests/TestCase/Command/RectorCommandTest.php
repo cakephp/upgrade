@@ -99,6 +99,19 @@ class RectorCommandTest extends TestCase
         $this->assertOutputContains('Rector found changes');
     }
 
+    public function testPerFileFiltersBackupsAndPreservesFailure(): void
+    {
+        $this->setupTestApp('testApplyAppDir');
+        file_put_contents(TEST_APP . 'Broken file.php', '<?php class {');
+        file_put_contents(TEST_APP . 'Ignored.php.bak', '<?php class {');
+        $this->exec('upgrade rector --rules cakephp40 --dry-run --per-file ' . TEST_APP);
+
+        $this->assertExitError();
+        $this->assertOutputContains('Broken file.php');
+        $this->assertOutputNotContains('Ignored.php.bak');
+        $this->assertOutputContains('1/2 files changed.');
+    }
+
     public function testPerFileDryRun(): void
     {
         $this->setupTestApp('testApplyAppDir');

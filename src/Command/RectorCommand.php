@@ -20,11 +20,7 @@ use Cake\Console\Arguments;
 use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use RegexIterator;
-use SplFileInfo;
-use Symfony\Component\Process\Process;
+use Cake\Upgrade\Rector\RectorRunner;
 
 /**
  * Runs rector rulesets against the provided path.
@@ -32,7 +28,7 @@ use Symfony\Component\Process\Process;
 class RectorCommand extends BaseCommand
 {
     /** Matches Rector’s CHANGED_CODE status for a dry run with changes. */
-    public const CODE_CHANGES = 2;
+    public const CODE_CHANGES = RectorRunner::CHANGES;
 
     /**
      * Execute.
@@ -94,11 +90,16 @@ class RectorCommand extends BaseCommand
     {
         $io->info('Starting rector at ' . date('Y-m-d H:i:s'));
 
-        if ($args->getOption('per-file')) {
-            return $this->processPerFile($io, $args, $autoload);
-        }
-
-        return $this->processDirectory($io, $args, $autoload);
+        return (new RectorRunner())->run(
+            $io,
+            (string)realpath((string)$args->getArgument('path')),
+            ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php',
+            $autoload,
+            dryRun: (bool)$args->getOption('dry-run'),
+            perFile: (bool)$args->getOption('per-file'),
+            debug: (bool)$args->getOption('verbose'),
+            noDiffs: (bool)$args->getOption('no-diffs'),
+        );
     }
 
     /**
@@ -130,84 +131,6 @@ class RectorCommand extends BaseCommand
         }
 
         return null;
-    }
-
-    protected function processDirectory(ConsoleIo $io, Arguments $args, string $autoload): int
-    {
-        $config = ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php';
-        $path = realpath((string)$args->getArgument('path'));
-
-        $command = $this->buildCommand($args, $autoload, $config, $path);
-        $io->verbose("Running <info>{$command}</info>");
-
-        $process = Process::fromShellCommandline($command);
-        $process->setEnv($_ENV);
-        $process->setTimeout(null);
-        $process->start();
-
-        foreach ($process as $type => $data) {
-            if ($type === Process::OUT) {
-                $io->out($data);
-            } elseif ($type === Process::ERR) {
-                $io->err($data);
-            }
-        }
-
-        return $process->getExitCode() ?? static::CODE_ERROR;
-    }
-
-    protected function processPerFile(ConsoleIo $io, Arguments $args, string $autoload): int
-    {
-        $config = ROOT . '/config/rector/' . basename((string)$args->getOption('rules')) . '.php';
-        $path = realpath((string)$args->getArgument('path'));
-
-        if (is_file($path)) {
-            $phpFiles = [
-                new SplFileInfo($path),
-            ];
-        } else {
-            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path));
-            $phpFiles = new RegexIterator($files, '/\.php|\.ctp$/');
-        }
-
-        $result = static::CODE_SUCCESS;
-        $totalFiles = $changedFiles = 0;
-
-        /** @var \SplFileInfo $file */
-        foreach ($phpFiles as $file) {
-            $io->out('Processing ' . $file->getPathname());
-
-            $command = $this->buildCommand($args, $autoload, $config, $file->getPathname());
-            $io->verbose("Running <info>{$command}</info>");
-
-            $process = Process::fromShellCommandline($command);
-            $process->setEnv($_ENV);
-            $process->setTimeout(null);
-            $process->start();
-
-            foreach ($process as $type => $data) {
-                if ($type === Process::OUT) {
-                    $io->out($data);
-                } elseif ($type === Process::ERR) {
-                    $io->err($data);
-                }
-            }
-
-            $exitCode = $process->getExitCode();
-            if ($exitCode === static::CODE_CHANGES && $args->getOption('dry-run')) {
-                $changedFiles++;
-                if ($result === static::CODE_SUCCESS) {
-                    $result = static::CODE_CHANGES;
-                }
-            } elseif ($exitCode !== static::CODE_SUCCESS) {
-                $result = static::CODE_ERROR;
-            }
-            $totalFiles++;
-        }
-
-        $io->out("{$changedFiles}/{$totalFiles} files changed.");
-
-        return $result;
     }
 
     /**
@@ -260,35 +183,5 @@ class RectorCommand extends BaseCommand
             ]);
 
         return $parser;
-    }
-
-    /**
-     * @param \Cake\Console\Arguments $args
-     * @param string $autoload
-     * @param string $config
-     * @param string|bool $path
-     * @return string
-     */
-    protected function buildCommand(Arguments $args, string $autoload, string $config, bool|string $path): string
-    {
-        // Run rector's own bin script with the PHP binary running this tool,
-        // so it neither relies on `php` being on the PATH nor on the
-        // vendor/bin proxy being executable (e.g. when unpacked from the phar).
-        $cmdPath = sprintf(
-            '%s %s process',
-            escapeshellarg(PHP_BINARY),
-            escapeshellarg(ROOT . '/vendor/rector/rector/bin/rector'),
-        );
-
-        return sprintf(
-            '%s %s %s %s --autoload-file=%s --config=%s %s --clear-cache',
-            $cmdPath,
-            $args->getOption('dry-run') ? '--dry-run' : '',
-            $args->getOption('verbose') ? '--debug' : '',
-            $args->getOption('no-diffs') ? '--no-diffs' : '',
-            escapeshellarg($autoload),
-            escapeshellarg($config),
-            escapeshellarg($path),
-        );
     }
 }
