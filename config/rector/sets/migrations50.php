@@ -46,7 +46,7 @@ return static function (RectorConfig $rectorConfig): void {
         'PHINX_TYPE_CIDR' => 'TYPE_CIDR',
         'PHINX_TYPE_INET' => 'TYPE_INET',
         'PHINX_TYPE_MACADDR' => 'TYPE_MACADDR',
-        'PHINX_TYPE_INTERVAL', 'TYPE_INTERVAL',
+        'PHINX_TYPE_INTERVAL' => 'TYPE_INTERVAL',
     ];
 
     foreach ($constantMap as $oldConstant => $newConstant) {

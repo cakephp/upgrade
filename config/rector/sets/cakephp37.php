@@ -4,11 +4,11 @@ declare(strict_types=1);
 use Cake\Upgrade\Rector\Cake3\ChangeSnakedFixtureNameToPascalRector;
 use Cake\Upgrade\Rector\Cake3\ModalToGetSet\ModalToGetSet;
 use Cake\Upgrade\Rector\Cake3\ModalToGetSet\ModalToGetSetRector;
+use Cake\Upgrade\Rector\PropertyFetchToMethodCall\PropertyFetchToMethodCall;
+use Cake\Upgrade\Rector\PropertyFetchToMethodCall\PropertyFetchToMethodCallRector;
 use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
 use Rector\Renaming\ValueObject\MethodCallRename;
-use Rector\Transform\Rector\Assign\PropertyFetchToMethodCallRector;
-use Rector\Transform\ValueObject\PropertyFetchToMethodCall;
 
 # source: https://book.cakephp.org/3.0/en/appendices/3-7-migration-guide.html
 return static function (RectorConfig $rectorConfig): void {
